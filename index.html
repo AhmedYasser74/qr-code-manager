@@ -71,12 +71,26 @@
   .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: #fff;
            padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
   .toast.show { opacity: 1; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .install { background: #fff; color: var(--brand); padding: 8px 12px; font-size: 13px; border-radius: 20px; white-space: nowrap; }
+  .install[hidden] { display: none; }
+  .guide { text-align: left; }
+  .guide h3 { margin: 0 0 6px; font-size: 18px; text-align: center; }
+  .guide p { color: var(--muted); font-size: 14px; text-align: center; margin: 0 0 14px; }
+  .step { display: flex; gap: 12px; align-items: center; background: var(--soft); border-radius: 12px; padding: 12px; margin-bottom: 8px; font-size: 15px; }
+  .step b.n { background: var(--accent); color: #fff; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; font-size: 13px; }
+  .share-icon { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>QR Code Manager</h1>
-  <p>Generate unique QR codes and export them to Excel</p>
+  <div class="top">
+    <div>
+      <h1>QR Code Manager</h1>
+      <p>Generate unique QR codes and export them to Excel</p>
+    </div>
+    <button class="install" id="installBtn" hidden>Install app</button>
+  </div>
   <div class="stats">
     <div class="stat"><b id="sTotal">0</b><span>Total</span></div>
     <div class="stat"><b id="sActive">0</b><span>Active</span></div>
@@ -121,6 +135,18 @@
       <button class="danger" id="delBtn">Delete</button>
       <button class="export" id="closeBtn">Close</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="iosGuide">
+  <div class="sheet guide">
+    <h3>Add to Home Screen</h3>
+    <p>Install the app on your iPhone in two taps</p>
+    <div class="step"><b class="n">1</b><span>Tap the <b>Share</b> button
+      <svg class="share-icon" viewBox="0 0 24 24" fill="none" stroke="#7B3FE4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+      in the browser bar</span></div>
+    <div class="step"><b class="n">2</b><span>Scroll and tap <b>Add to Home Screen</b>, then <b>Add</b></span></div>
+    <button class="export" id="iosClose" style="width:100%;margin-top:8px">Got it</button>
   </div>
 </div>
 
@@ -270,6 +296,38 @@ document.getElementById('exportBtn').onclick = async () => {
 };
 
 render();
+
+// ---- Install button ----
+const installBtn = document.getElementById('installBtn');
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installPrompt = null;
+
+// Android / Chrome: the browser lets us show its own install dialog from our button
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  if (!isStandalone) installBtn.hidden = false;
+});
+
+// iPhone: no install dialog exists, so the button shows a short guide instead
+if (isIOS && !isStandalone) installBtn.hidden = false;
+
+installBtn.onclick = async () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    installPrompt = null;
+    if (choice.outcome === 'accepted') installBtn.hidden = true;
+  } else if (isIOS) {
+    document.getElementById('iosGuide').classList.add('open');
+  }
+};
+
+window.addEventListener('appinstalled', () => { installBtn.hidden = true; toast('App installed'); });
+document.getElementById('iosClose').onclick = () => document.getElementById('iosGuide').classList.remove('open');
+document.getElementById('iosGuide').onclick = e => { if (e.target.id === 'iosGuide') e.currentTarget.classList.remove('open'); };
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
