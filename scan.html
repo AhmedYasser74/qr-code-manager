@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2A4A">
+<title>Dragobis · Usher Scanner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#1B2A4A;--gold:#B8893A;--cream:#F4EFE4}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--navy);min-height:100vh}
+header{background:var(--navy);padding:10px 16px;text-align:center}
+header img{height:44px;border-radius:8px;background:var(--cream);padding:2px}
+main{max-width:520px;margin:0 auto;padding:16px}
+.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:60vh;margin:0 auto}
+video{width:100%;height:100%;object-fit:cover}
+.frame{position:absolute;inset:18%;border:3px solid var(--gold);border-radius:14px;pointer-events:none}
+.hint{text-align:center;color:#555;font-size:.92rem;margin:10px 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:var(--navy);color:#fff}
+button.gold{background:var(--gold)}
+button.light{background:#fff;color:var(--navy);border:1px solid #d6d0c2}
+.center{text-align:center}
+.card{background:#fff;border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 1px 3px rgba(27,42,74,.08)}
+input{width:100%;padding:12px;border:1px solid #d6d0c2;border-radius:10px;font:inherit;text-transform:uppercase;letter-spacing:.06em}
+.manual{display:flex;gap:8px;margin-top:14px}
+.manual input{flex:1}
+.result-box{border-radius:16px;padding:20px;margin-top:14px;text-align:center}
+.result-box h2{margin:0 0 10px;font-size:1.5rem}
+.result-box p{margin:6px 0;font-size:1rem}
+.result-box .big{font-size:1.4rem;font-weight:700}
+.result-box.checking{background:#fff;color:var(--navy)}
+.result-box.ok{background:#16A34A;color:#fff}
+.result-box.used{background:#D97706;color:#fff}
+.result-box.invalid,.result-box.error{background:#B91C1C;color:#fff}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Dragobis"></header>
+
+<main>
+  <div class="cam">
+    <video id="video" playsinline muted></video>
+    <div class="frame"></div>
+  </div>
+  <div class="center" style="margin-top:12px">
+    <button id="startBtn" class="gold" style="width:100%">Start camera</button>
+  </div>
+  <p class="hint" id="camHint">Tap "Start camera", then point it at the guest QR code.</p>
+
+  <form class="manual" id="manualForm">
+    <input id="manual" placeholder="Or type code, e.g. DRG-ABCD-EFGH" autocomplete="off" autocapitalize="characters">
+    <button class="light" type="submit">Verify</button>
+  </form>
+
+  <div id="result" class="result-box hidden"><div id="resultBody"></div></div>
+  <div class="center hidden" id="clearWrap"><button class="light" id="clearBtn" style="margin-top:12px">Clear</button></div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+const CFG = window.APP_CONFIG;
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clock = iso => new Date(iso).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+const norm = s => String(s || '').trim().toUpperCase();
+
+const video = $('video');
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+let stream = null, busy = false, lastCode = null, lastSeen = 0;
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    $('startBtn').classList.add('hidden');
+    $('camHint').textContent = 'Point the camera at the guest QR code.';
+    requestAnimationFrame(tick);
+  } catch (err) {
+    $('camHint').textContent = 'Camera not available. Type the code below instead.';
+  }
+}
+$('startBtn').onclick = startCamera;
+
+function tick() {
+  if (!stream) return;
+  const now = Date.now();
+  if (!busy && video.readyState === video.HAVE_ENOUGH_DATA) {
+    const scale = Math.min(1, 640 / video.videoWidth);
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const found = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+    if (found && found.data) {
+      lastSeen = now;
+      const code = norm(found.data);
+      if (code !== lastCode) { lastCode = code; verify(code); }
+    } else if (now - lastSeen > 3000) {
+      lastCode = null; // QR left the view, so the next QR can be scanned
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+// Manual entry always verifies
+$('manualForm').onsubmit = e => {
+  e.preventDefault();
+  const code = norm($('manual').value);
+  if (code) verify(code);
+};
+
+async function verify(code) {
+  busy = true;
+  showChecking(code);
+  // One-time check-in: update only if not scanned yet
+  const { data, error } = await sb.from('invitations')
+    .update({ scanned_at: new Date().toISOString() })
+    .eq('code', code)
+    .is('scanned_at', null)
+    .select();
+  if (error) { showResult('error', error.message); return done(); }
+  if (data && data.length) {
+    navigator.vibrate?.([120, 60, 120]);
+    showResult('ok', data[0]);
+    return done();
+  }
+  const { data: row, error: e2 } = await sb.from('invitations').select('*').eq('code', code).maybeSingle();
+  if (e2) showResult('error', e2.message);
+  else if (!row) showResult('invalid', code);
+  else showResult('used', row);
+  done();
+}
+function done() { setTimeout(() => { busy = false; }, 1500); }
+
+function showChecking(code) {
+  $('result').className = 'result-box checking';
+  $('resultBody').innerHTML = `<p>Checking ${esc(code)}...</p>`;
+  $('clearWrap').classList.remove('hidden');
+}
+
+function showResult(kind, x) {
+  const box = $('result');
+  box.className = 'result-box ' + kind;
+  let html = '';
+  if (kind === 'ok') html = `<h2>&#10004; Access granted</h2>
+    <p class="big">${esc(x.guest_name)}</p>
+    <p>Team: <b>${esc(x.team_name)}</b></p>
+    <p>Usher: <b>${esc(x.usher_name)}</b></p>
+    <p>Scanned at <b>${clock(x.scanned_at)}</b></p>`;
+  if (kind === 'used') html = `<h2>Already scanned</h2>
+    <p class="big">${esc(x.guest_name)}</p>
+    <p>Team: <b>${esc(x.team_name)}</b></p>
+    <p>First scanned at <b>${x.scanned_at ? clock(x.scanned_at) : '—'}</b></p>`;
+  if (kind === 'invalid') html = `<h2>Invalid code</h2>
+    <p>${esc(x)}</p><p>This code does not exist. Check it with the admin.</p>`;
+  if (kind === 'error') html = `<h2>Connection problem</h2>
+    <p>${esc(x)}</p><p>Please try again.</p>`;
+  $('resultBody').innerHTML = html;
+  $('result').classList.remove('hidden');
+  $('clearWrap').classList.remove('hidden');
+}
+
+$('clearBtn').onclick = () => {
+  $('result').classList.add('hidden');
+  $('clearWrap').classList.add('hidden');
+  $('manual').value = '';
+};
+</script>
+</body>
+</html>

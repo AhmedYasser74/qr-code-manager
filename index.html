@@ -1,334 +1,324 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#4B2A72">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="QR Codes">
-<title>QR Code Manager</title>
+<meta name="theme-color" content="#1B2A4A">
+<title>Dragobis · Invitations</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-  :root {
-    --brand: #4B2A72; --accent: #7B3FE4; --soft: #F3EEFC; --ink: #1F1B2D;
-    --muted: #6B6680; --line: #E6E0F2; --ok: #1E8E5A; --used: #B3261E; --bg: #FAF9FD;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-         background: var(--bg); color: var(--ink); }
-  header { background: linear-gradient(135deg, var(--brand), var(--accent)); color: #fff;
-           padding: calc(18px + env(safe-area-inset-top)) 20px 22px; border-radius: 0 0 22px 22px; }
-  header h1 { margin: 0; font-size: 22px; }
-  header p { margin: 4px 0 0; opacity: .85; font-size: 13px; }
-  .stats { display: flex; gap: 10px; margin-top: 16px; }
-  .stat { flex: 1; background: rgba(255,255,255,.15); border-radius: 12px; padding: 10px; text-align: center; }
-  .stat b { display: block; font-size: 20px; }
-  .stat span { font-size: 11px; opacity: .85; }
-  main { padding: 16px 16px 110px; max-width: 640px; margin: 0 auto; }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
-  .card h2 { margin: 0 0 10px; font-size: 15px; }
-  .row { display: flex; gap: 8px; }
-  input, select { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px;
-                  font-size: 15px; background: #fff; color: var(--ink); }
-  label { font-size: 12px; color: var(--muted); display: block; margin: 0 0 4px; }
-  .field { flex: 1; }
-  button { border: 0; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-weight: 600; cursor: pointer; }
-  .primary { background: var(--accent); color: #fff; width: 100%; margin-top: 10px; }
-  .ghost { background: var(--soft); color: var(--brand); }
-  .list-head { display: flex; justify-content: space-between; align-items: center; margin: 6px 2px 10px; }
-  .list-head h2 { margin: 0; font-size: 15px; }
-  .item { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line);
-          border-radius: 14px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
-  .item .mini { width: 52px; height: 52px; flex: none; }
-  .item .mini svg, .item .mini img { width: 100%; height: 100%; }
-  .item .info { flex: 1; min-width: 0; }
-  .item .code { font-weight: 700; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
-  .item .label { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .badge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 20px; }
-  .badge.active { background: #E3F4EC; color: var(--ok); }
-  .badge.used { background: #FBE7E6; color: var(--used); }
-  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 14px; }
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line);
-         padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; }
-  .bar button { flex: 1; }
-  .export { background: var(--brand); color: #fff; }
-  .modal { position: fixed; inset: 0; background: rgba(20,12,35,.6); display: none; align-items: flex-end; z-index: 10; }
-  .modal.open { display: flex; }
-  .sheet { background: #fff; width: 100%; max-width: 640px; margin: 0 auto; border-radius: 22px 22px 0 0;
-           padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); text-align: center; }
-  .sheet .big { width: 240px; height: 240px; margin: 6px auto 12px; }
-  .sheet .big svg, .sheet .big img { width: 100%; height: 100%; }
-  .sheet .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; font-weight: 800; }
-  .sheet .meta { color: var(--muted); font-size: 13px; margin: 4px 0 14px; }
-  .sheet .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .danger { background: #FBE7E6; color: var(--used); }
-  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: #fff;
-           padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
-  .toast.show { opacity: 1; }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .install { background: #fff; color: var(--brand); padding: 8px 12px; font-size: 13px; border-radius: 20px; white-space: nowrap; }
-  .install[hidden] { display: none; }
-  .guide { text-align: left; }
-  .guide h3 { margin: 0 0 6px; font-size: 18px; text-align: center; }
-  .guide p { color: var(--muted); font-size: 14px; text-align: center; margin: 0 0 14px; }
-  .step { display: flex; gap: 12px; align-items: center; background: var(--soft); border-radius: 12px; padding: 12px; margin-bottom: 8px; font-size: 15px; }
-  .step b.n { background: var(--accent); color: #fff; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; font-size: 13px; }
-  .share-icon { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
+:root{--navy:#1B2A4A;--gold:#B8893A;--cream:#F4EFE4;--muted:#6B7280;--line:#d6d0c2;--ok:#15803D;--bad:#B91C1C;--warn:#B45309}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--navy);min-height:100vh}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 18px;flex-wrap:wrap}
+header img{height:44px;border-radius:8px;background:var(--cream);padding:2px}
+header h1{font-size:1rem;margin:0;letter-spacing:.12em;font-weight:600;flex:1}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:var(--navy);color:#fff;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold)}
+button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+button.light,.btn.light{background:#fff;color:var(--navy);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 1px 3px rgba(27,42,74,.08);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.field{margin-bottom:10px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.tabs button.active{background:var(--navy);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat{background:#fff;border-radius:14px;padding:14px;text-align:center}
+.stat b{display:block;font-size:1.6rem}
+.stat span{font-size:.8rem;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #ece7db;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.pill.ok{background:#DCFCE7;color:var(--ok)}
+.pill.wait{background:#FEF3C7;color:var(--warn)}
+.result{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.result img{width:200px;height:200px;border:1px solid #ece7db;border-radius:12px;padding:8px;background:#fff}
+.code{font-family:Consolas,monospace;font-size:1.3rem;letter-spacing:.1em;color:var(--gold);font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.msg{padding:10px 12px;border-radius:10px;font-size:.9rem;margin-top:10px;display:none}
+.msg.show{display:block}
+.msg.err{background:#FEE2E2;color:var(--bad)}
+.msg.good{background:#DCFCE7;color:var(--ok)}
+.hidden{display:none !important}
+.row-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+input.search{max-width:300px}
+.login{max-width:360px;margin:50px auto;text-align:center}
+.login img{height:120px;margin-bottom:8px}
+.login h2{margin:8px 0 16px;letter-spacing:.1em;font-size:1rem}
+.login form{text-align:left}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.box{background:#fff;border-radius:16px;padding:22px;max-width:360px}
+.box li{margin-bottom:8px}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}.result img{width:160px;height:160px}}
 </style>
 </head>
 <body>
+
 <header>
-  <div class="top">
-    <div>
-      <h1>QR Code Manager</h1>
-      <p>Generate unique QR codes and export them to Excel</p>
-    </div>
-    <button class="install" id="installBtn" hidden>Install app</button>
-  </div>
-  <div class="stats">
-    <div class="stat"><b id="sTotal">0</b><span>Total</span></div>
-    <div class="stat"><b id="sActive">0</b><span>Active</span></div>
-    <div class="stat"><b id="sUsed">0</b><span>Used</span></div>
-  </div>
+  <img src="logo.png" alt="Dragobis">
+  <h1>INVITATIONS</h1>
+  <button class="ghost hidden" id="installBtn">Install app</button>
+  <button class="ghost hidden" id="logoutBtn">Log out</button>
 </header>
 
-<main>
-  <section class="card">
-    <h2>Generate codes</h2>
-    <div class="row">
-      <div class="field"><label for="prefix">Prefix</label><input id="prefix" value="QR" maxlength="8"></div>
-      <div class="field"><label for="count">How many</label><input id="count" type="number" min="1" max="500" value="5"></div>
-    </div>
-    <div style="margin-top:8px"><label for="label">Label (optional)</label><input id="label" placeholder="e.g. Event guest, Ticket batch A"></div>
-    <button class="primary" id="genBtn">Generate</button>
-  </section>
+<!-- LOGIN -->
+<section id="loginView" class="card login">
+  <img src="logo.png" alt="Dragobis">
+  <h2>ADMIN LOGIN</h2>
+  <form id="loginForm">
+    <div class="field"><label>Username</label><input id="lUser" autocomplete="username" required></div>
+    <div class="field"><label>Password</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+    <button class="gold" style="width:100%">Log in</button>
+    <div id="loginMsg" class="msg err">Wrong username or password.</div>
+  </form>
+</section>
 
-  <div class="list-head">
-    <h2>Codes</h2>
-    <select id="filter" style="width:auto">
-      <option value="all">All</option><option value="active">Active</option><option value="used">Used</option>
-    </select>
+<!-- ADMIN -->
+<main id="appView" class="hidden">
+  <div class="tabs">
+    <button id="tabSend" class="active">Send invitation</button>
+    <button id="tabTrack">Tracking</button>
   </div>
-  <input id="search" placeholder="Search code or label" style="margin-bottom:10px">
-  <div id="list"></div>
+
+  <!-- Send -->
+  <div id="sendPanel">
+    <div class="card">
+      <form id="inviteForm">
+        <div class="grid">
+          <div class="field"><label>Guest name *</label><input id="gName" required></div>
+          <div class="field"><label>Guest WhatsApp number (with country code, e.g. 201001234567)</label><input id="gPhone" inputmode="tel"></div>
+          <div class="field"><label>Guest email</label><input id="gEmail" type="email"></div>
+          <div class="field"><label>Usher name *</label><input id="uName" required></div>
+          <div class="field"><label>Team name *</label><input id="tName" required></div>
+        </div>
+        <button class="gold" id="createBtn">Create unique QR code</button>
+        <div id="formMsg" class="msg err"></div>
+      </form>
+    </div>
+
+    <div id="resultCard" class="card hidden">
+      <div class="result">
+        <img id="qrImg" alt="QR code">
+        <div>
+          <div class="code" id="resCode"></div>
+          <div id="resInfo" style="color:var(--muted);margin-top:6px;font-size:.92rem"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="waBtn">Send on WhatsApp</button>
+        <button id="mailBtn">Send by email</button>
+        <a class="btn light" id="dlBtn" download="qr.png">Download QR</a>
+      </div>
+      <p style="color:var(--muted);font-size:.85rem;margin:14px 0 0">WhatsApp and email open with the message filled in. Attach the downloaded QR image to the message before sending.</p>
+      <div id="resMsg" class="msg err"></div>
+    </div>
+  </div>
+
+  <!-- Tracking -->
+  <div id="trackPanel" class="hidden">
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><span>Total invites</span></div>
+      <div class="stat"><b id="sScanned">0</b><span>Scanned</span></div>
+      <div class="stat"><b id="sPending">0</b><span>Not yet scanned</span></div>
+    </div>
+    <div class="card">
+      <div class="row-actions">
+        <input class="search" id="search" placeholder="Search guest, team, usher, code">
+        <button class="light" id="refreshBtn">Refresh</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Guest</th><th>Team</th><th>Usher</th><th>Code</th><th>Sent</th><th>Status</th><th>Scanned at</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="trackMsg" class="msg err"></div>
+    </div>
+  </div>
 </main>
 
-<div class="bar">
-  <button class="ghost" id="clearBtn">Clear all</button>
-  <button class="export" id="exportBtn">Export to Excel</button>
-</div>
-
-<div class="modal" id="modal">
-  <div class="sheet">
-    <div class="big" id="bigQr"></div>
-    <div class="code" id="mCode"></div>
-    <div class="meta" id="mMeta"></div>
-    <div class="actions">
-      <button class="ghost" id="toggleBtn">Mark as used</button>
-      <button class="ghost" id="dlBtn">Download image</button>
-      <button class="danger" id="delBtn">Delete</button>
-      <button class="export" id="closeBtn">Close</button>
-    </div>
+<!-- iOS install guide -->
+<div id="iosGuide" class="modal hidden">
+  <div class="box">
+    <h3 style="margin-top:0">Add to Home Screen</h3>
+    <ol style="padding-left:20px">
+      <li>Tap the Share button <b>&#8679;</b> at the bottom of Safari.</li>
+      <li>Choose <b>Add to Home Screen</b>, then tap <b>Add</b>.</li>
+    </ol>
+    <button id="iosClose" style="width:100%">Got it</button>
   </div>
 </div>
 
-<div class="modal" id="iosGuide">
-  <div class="sheet guide">
-    <h3>Add to Home Screen</h3>
-    <p>Install the app on your iPhone in two taps</p>
-    <div class="step"><b class="n">1</b><span>Tap the <b>Share</b> button
-      <svg class="share-icon" viewBox="0 0 24 24" fill="none" stroke="#7B3FE4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-      in the browser bar</span></div>
-    <div class="step"><b class="n">2</b><span>Scroll and tap <b>Add to Home Screen</b>, then <b>Add</b></span></div>
-    <button class="export" id="iosClose" style="width:100%;margin-top:8px">Got it</button>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
-const KEY = 'qr-codes-v1';
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I to avoid confusion
-let codes = load();
-let current = null;
+const CFG = window.APP_CONFIG;
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = iso => iso ? new Date(iso).toLocaleString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}) : '—';
 
-function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(codes)); } catch (e) { toast('Could not save on this device'); } }
-
-function randomPart(n) {
-  const bytes = new Uint8Array(n);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, b => ALPHABET[b % ALPHABET.length]).join('');
-}
-
-function uniqueCode(prefix, taken) {
-  let c;
-  do { c = `${prefix}-${randomPart(4)}-${randomPart(4)}`; } while (taken.has(c));
-  taken.add(c);
-  return c;
-}
-
-function qrSvg(text, cell) {
-  const qr = qrcode(0, 'M');
-  qr.addData(text);
-  qr.make();
-  return qr.createSvgTag({ cellSize: cell, margin: 2, scalable: true });
-}
-
-function fmt(d) { return new Date(d).toLocaleString(); }
-
-function render() {
-  const q = document.getElementById('search').value.trim().toLowerCase();
-  const f = document.getElementById('filter').value;
-  const list = document.getElementById('list');
-  const shown = codes.filter(c => (f === 'all' || c.status === f) &&
-    (!q || c.code.toLowerCase().includes(q) || (c.label || '').toLowerCase().includes(q)));
-  document.getElementById('sTotal').textContent = codes.length;
-  document.getElementById('sActive').textContent = codes.filter(c => c.status === 'active').length;
-  document.getElementById('sUsed').textContent = codes.filter(c => c.status === 'used').length;
-  if (!shown.length) {
-    list.innerHTML = `<div class="empty">${codes.length ? 'No codes match your search.' : 'No codes yet. Generate your first batch above.'}</div>`;
-    return;
-  }
-  list.innerHTML = '';
-  shown.forEach(c => {
-    const el = document.createElement('div');
-    el.className = 'item';
-    el.innerHTML = `<div class="mini">${qrSvg(c.code, 2)}</div>
-      <div class="info"><div class="code"></div><div class="label"></div></div>
-      <span class="badge ${c.status}">${c.status === 'used' ? 'Used' : 'Active'}</span>`;
-    el.querySelector('.code').textContent = c.code;
-    el.querySelector('.label').textContent = c.label || fmt(c.created);
-    el.onclick = () => openCode(c.code);
-    list.appendChild(el);
-  });
-}
-
-function openCode(code) {
-  current = codes.find(c => c.code === code);
-  if (!current) return;
-  document.getElementById('bigQr').innerHTML = qrSvg(current.code, 6);
-  document.getElementById('mCode').textContent = current.code;
-  document.getElementById('mMeta').textContent =
-    `${current.label ? current.label + ' \u00B7 ' : ''}Created ${fmt(current.created)}${current.usedAt ? ' \u00B7 Used ' + fmt(current.usedAt) : ''}`;
-  document.getElementById('toggleBtn').textContent = current.status === 'used' ? 'Mark as active' : 'Mark as used';
-  document.getElementById('modal').classList.add('open');
-}
-
-function closeModal() { document.getElementById('modal').classList.remove('open'); current = null; }
-
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800);
-}
-
-document.getElementById('genBtn').onclick = () => {
-  const prefix = (document.getElementById('prefix').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'QR');
-  const n = Math.min(500, Math.max(1, parseInt(document.getElementById('count').value, 10) || 1));
-  const label = document.getElementById('label').value.trim();
-  const taken = new Set(codes.map(c => c.code));
-  const now = new Date().toISOString();
-  for (let i = 0; i < n; i++) codes.unshift({ code: uniqueCode(prefix, taken), label, created: now, status: 'active', usedAt: null });
-  save(); render(); toast(`${n} unique code${n > 1 ? 's' : ''} generated`);
-};
-
-document.getElementById('search').oninput = render;
-document.getElementById('filter').onchange = render;
-document.getElementById('closeBtn').onclick = closeModal;
-document.getElementById('modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
-
-document.getElementById('toggleBtn').onclick = () => {
-  if (!current) return;
-  current.status = current.status === 'used' ? 'active' : 'used';
-  current.usedAt = current.status === 'used' ? new Date().toISOString() : null;
-  save(); render(); openCode(current.code);
-};
-
-document.getElementById('delBtn').onclick = () => {
-  if (!current) return;
-  codes = codes.filter(c => c.code !== current.code);
-  save(); closeModal(); render(); toast('Code deleted');
-};
-
-document.getElementById('dlBtn').onclick = () => {
-  if (!current) return;
-  const qr = qrcode(0, 'M'); qr.addData(current.code); qr.make();
-  const a = document.createElement('a');
-  a.href = qr.createDataURL(10, 4);
-  a.download = `${current.code}.gif`;
-  a.click();
-};
-
-document.getElementById('clearBtn').onclick = () => {
-  if (!codes.length) return;
-  if (confirm('Delete all codes from this device? Export to Excel first if you need them.')) {
-    codes = []; save(); render(); toast('All codes cleared');
-  }
-};
-
-document.getElementById('exportBtn').onclick = async () => {
-  if (!codes.length) { toast('Nothing to export yet'); return; }
-  const rows = codes.map(c => ({
-    'Code': c.code, 'Label': c.label || '', 'Status': c.status === 'used' ? 'Used' : 'Active',
-    'Created': fmt(c.created), 'Used At': c.usedAt ? fmt(c.usedAt) : ''
-  }));
-  const ws = XLSX.utils.json_to_sheet(rows);
-  ws['!cols'] = [{ wch: 18 }, { wch: 28 }, { wch: 10 }, { wch: 22 }, { wch: 22 }];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'QR Codes');
-  const name = `QR_Codes_${new Date().toISOString().slice(0, 10)}.xlsx`;
-  const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-  const file = new File([data], name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  // On phones, open the share sheet (WhatsApp, Mail, Files); otherwise download
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-};
-
-render();
-
-// ---- Install button ----
-const installBtn = document.getElementById('installBtn');
-const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// ---------- Install button ----------
 let installPrompt = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; $('installBtn').classList.remove('hidden'); });
+if (isIOS && !isStandalone) $('installBtn').classList.remove('hidden');
+$('installBtn').onclick = async () => {
+  if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('installBtn').classList.add('hidden'); }
+  else $('iosGuide').classList.remove('hidden');
+};
+$('iosClose').onclick = () => $('iosGuide').classList.add('hidden');
+window.addEventListener('appinstalled', () => $('installBtn').classList.add('hidden'));
 
-// Android / Chrome: the browser lets us show its own install dialog from our button
-window.addEventListener('beforeinstallprompt', e => {
+// ---------- Login (hardcoded admin) ----------
+const SESSION_KEY = 'dragobis-admin';
+const isLoggedIn = () => sessionStorage.getItem(SESSION_KEY) === '1';
+function showApp() {
+  const on = isLoggedIn();
+  $('loginView').classList.toggle('hidden', on);
+  $('appView').classList.toggle('hidden', !on);
+  $('logoutBtn').classList.toggle('hidden', !on);
+  if (on) showTab('send');
+}
+$('loginForm').onsubmit = e => {
   e.preventDefault();
-  installPrompt = e;
-  if (!isStandalone) installBtn.hidden = false;
-});
+  if ($('lUser').value.trim() === CFG.ADMIN_USERNAME && $('lPass').value === CFG.ADMIN_PASSWORD) {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    $('loginMsg').classList.remove('show');
+    $('lPass').value = '';
+    showApp();
+  } else {
+    $('loginMsg').classList.add('show');
+  }
+};
+$('logoutBtn').onclick = () => { sessionStorage.removeItem(SESSION_KEY); showApp(); };
 
-// iPhone: no install dialog exists, so the button shows a short guide instead
-if (isIOS && !isStandalone) installBtn.hidden = false;
+// ---------- Tabs ----------
+function showTab(t) {
+  const send = t === 'send';
+  $('sendPanel').classList.toggle('hidden', !send);
+  $('trackPanel').classList.toggle('hidden', send);
+  $('tabSend').classList.toggle('active', send);
+  $('tabTrack').classList.toggle('active', !send);
+  if (!send) loadTracking();
+}
+$('tabSend').onclick = () => showTab('send');
+$('tabTrack').onclick = () => showTab('track');
 
-installBtn.onclick = async () => {
-  if (installPrompt) {
-    installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    installPrompt = null;
-    if (choice.outcome === 'accepted') installBtn.hidden = true;
-  } else if (isIOS) {
-    document.getElementById('iosGuide').classList.add('open');
+// ---------- Unique code: DRG-XXXX-XXXX ----------
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
+function randChunk(n) {
+  const a = new Uint32Array(n); crypto.getRandomValues(a);
+  return Array.from(a, v => ALPHABET[v % ALPHABET.length]).join('');
+}
+const newCode = () => `DRG-${randChunk(4)}-${randChunk(4)}`;
+
+// ---------- Create invitation ----------
+let lastRow = null;
+const inviteText = r => `Hello ${r.guest_name},\n\nPlease find your access QR code for ${CFG.EVENT_NAME}. Show it to the usher at the entrance.\n\nAccess code (if the QR cannot be scanned): ${r.code}\nUsher: ${r.usher_name}\nTeam: ${r.team_name}`;
+
+$('inviteForm').onsubmit = async e => {
+  e.preventDefault();
+  $('formMsg').classList.remove('show');
+  const btn = $('createBtn'); btn.disabled = true; btn.textContent = 'Creating...';
+  try {
+    const base = {
+      guest_name: $('gName').value.trim(),
+      guest_phone: $('gPhone').value.trim() || null,
+      guest_email: $('gEmail').value.trim() || null,
+      usher_name: $('uName').value.trim(),
+      team_name: $('tName').value.trim()
+    };
+    let row = null;
+    for (let i = 0; i < 5 && !row; i++) {               // retry if a random code already exists
+      const { data, error } = await sb.from('invitations').insert({ ...base, code: newCode() }).select().single();
+      if (!error) row = data;
+      else if (error.code !== '23505') throw error;     // 23505 = duplicate code
+    }
+    if (!row) throw new Error('Could not create a unique code. Please try again.');
+    lastRow = row;
+    const qr = qrcode(0, 'M'); qr.addData(row.code); qr.make();
+    const url = qr.createDataURL(8, 4);
+    $('qrImg').src = url;
+    $('dlBtn').href = url;
+    $('dlBtn').download = `${row.code}.png`;
+    $('resCode').textContent = row.code;
+    $('resInfo').textContent = `${row.guest_name} · ${row.team_name} · Usher: ${row.usher_name}`;
+    $('resMsg').classList.remove('show');
+    $('resultCard').classList.remove('hidden');
+    $('inviteForm').reset();
+  } catch (err) {
+    $('formMsg').textContent = 'Error: ' + err.message;
+    $('formMsg').classList.add('show');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Create unique QR code';
   }
 };
 
-window.addEventListener('appinstalled', () => { installBtn.hidden = true; toast('App installed'); });
-document.getElementById('iosClose').onclick = () => document.getElementById('iosGuide').classList.remove('open');
-document.getElementById('iosGuide').onclick = e => { if (e.target.id === 'iosGuide') e.currentTarget.classList.remove('open'); };
+async function markSent(via) {
+  const { error } = await sb.from('invitations')
+    .update({ sent_via: via, sent_at: new Date().toISOString() })
+    .eq('code', lastRow.code);
+  if (error) { $('resMsg').textContent = 'Could not save the send status: ' + error.message; $('resMsg').classList.add('show'); }
+}
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+$('waBtn').onclick = () => {
+  if (!lastRow) return;
+  const phone = (lastRow.guest_phone || '').replace(/\D/g, '');
+  if (!phone) { $('resMsg').textContent = 'No WhatsApp number was entered for this guest.'; $('resMsg').classList.add('show'); return; }
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(inviteText(lastRow))}`, '_blank');
+  markSent('WhatsApp');
+};
+
+$('mailBtn').onclick = () => {
+  if (!lastRow) return;
+  const subject = `Your access QR code - ${CFG.EVENT_NAME}`;
+  location.href = `mailto:${lastRow.guest_email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(inviteText(lastRow))}`;
+  markSent('Email');
+};
+
+// ---------- Tracking ----------
+let allRows = [];
+async function loadTracking() {
+  $('trackMsg').classList.remove('show');
+  const { data, error } = await sb.from('invitations').select('*').order('created_at', { ascending: false });
+  if (error) { $('trackMsg').textContent = 'Could not load data: ' + error.message; $('trackMsg').classList.add('show'); return; }
+  allRows = data || [];
+  renderTracking();
+}
+function renderTracking() {
+  const q = $('search').value.trim().toLowerCase();
+  const rows = allRows.filter(r => !q || [r.guest_name, r.team_name, r.usher_name, r.code].some(v => (v || '').toLowerCase().includes(q)));
+  const scanned = allRows.filter(r => r.scanned_at).length;
+  $('sTotal').textContent = allRows.length;
+  $('sScanned').textContent = scanned;
+  $('sPending').textContent = allRows.length - scanned;
+  $('rows').innerHTML = rows.map(r => `<tr>
+      <td>${esc(r.guest_name)}</td>
+      <td>${esc(r.team_name)}</td>
+      <td>${esc(r.usher_name)}</td>
+      <td style="font-family:Consolas,monospace;font-size:.85rem">${esc(r.code)}</td>
+      <td>${r.sent_via ? esc(r.sent_via) + '<br><small style="color:var(--muted)">' + fmt(r.sent_at) + '</small>' : '—'}</td>
+      <td>${r.scanned_at ? '<span class="pill ok">Scanned</span>' : '<span class="pill wait">Pending</span>'}</td>
+      <td>${fmt(r.scanned_at)}</td>
+    </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">No invitations yet.</td></tr>';
+}
+$('search').oninput = renderTracking;
+$('refreshBtn').onclick = loadTracking;
+setInterval(() => { if (isLoggedIn() && !$('trackPanel').classList.contains('hidden')) loadTracking(); }, 15000);
+
+showApp();
 </script>
 </body>
 </html>
