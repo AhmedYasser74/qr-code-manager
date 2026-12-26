@@ -14,9 +14,9 @@
 @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.9)}70%{transform:scale(1.02)}100%{opacity:1;transform:none}}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes shimmer{to{background-position:200% center}}
 @keyframes drift{to{background-position:96px 48px}}
 @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(201,150,47,.5)}50%{box-shadow:0 0 0 14px rgba(201,150,47,0)}}
+@keyframes success{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
 body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
   background-color:var(--cream);
   background-image:radial-gradient(circle at 50% 100%,transparent 46%,rgba(201,150,47,.14) 47%,transparent 49%);
@@ -33,11 +33,11 @@ h1{margin:0;font-size:1.6rem;font-weight:900;line-height:1.2}
 .qr img{width:100%;height:100%;display:block}
 .code{font-family:Consolas,monospace;font-size:1.15rem;font-weight:800;color:var(--gold);letter-spacing:.12em}
 .instr{color:var(--muted);margin:12px 0 0;font-size:.95rem;line-height:1.5}
-.status{margin-top:20px;border-radius:16px;padding:14px;font-weight:800;animation:fadeUp .5s .3s both}
+.status{margin-top:20px;border-radius:18px;padding:16px;font-weight:800;font-size:1.05rem;animation:fadeUp .5s .3s both}
 .status.wait{background:#FFF7E6;color:#8A5A00;animation:glow 2.4s infinite}
-.status.ok{background:#E8F5EC;color:var(--ok)}
-.status small{display:block;font-weight:600;margin-top:4px;opacity:.85}
-.notice{display:none;margin-top:18px;background:#FEE2E2;color:#B91C1C;border-radius:16px;padding:16px;font-weight:700;text-align:center}
+.status.ok{background:linear-gradient(135deg,#16A34A,#22C55E);color:#fff;animation:success .6s both}
+.status small{display:block;font-weight:600;margin-top:4px;opacity:.9}
+.notice{display:none;margin-top:18px;background:#FEE2E2;color:#B91C1C;border-radius:18px;padding:18px;font-weight:700;text-align:center;line-height:1.5}
 .notice.show{display:block}
 .hidden{display:none !important}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
@@ -68,10 +68,13 @@ h1{margin:0;font-size:1.6rem;font-weight:900;line-height:1.2}
 const CFG = window.APP_CONFIG;
 const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clock = iso => new Date(iso).toLocaleString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
 
-const code = new URLSearchParams(location.search).get('c');
+const params = new URLSearchParams(location.search);
+const code = (params.get('c') || '').trim().toUpperCase();
+// scan=1 is only in the QR code. Opening it with a phone camera is the check-in.
+// The link in the usher's message has no scan flag, so opening it only shows the pass.
+const isScan = params.get('scan') === '1';
 
 function showNotice(text) {
   $('name').textContent = 'Access Pass';
@@ -80,18 +83,36 @@ function showNotice(text) {
 }
 
 async function load() {
-  if (!code) return showNotice('No Code Found. Please use the link you received.');
-  const { data, error } = await sb.from('invitations')
-    .select('usher_name, code, scanned_at')
-    .eq('code', code.trim().toUpperCase())
-    .maybeSingle();
+  if (!code) return showNotice('No Code Found. Please Use The Link You Received.');
 
+  let { data, error } = await sb.from('invitations')
+    .select('usher_name, code, scanned_at')
+    .eq('code', code)
+    .maybeSingle();
   if (error) return showNotice('Connection Problem. Please Refresh The Page.');
   if (!data) return showNotice('Invitation Not Found. Please Check Your Link Or Contact The Admin.');
 
+  // Scanning the QR checks the usher in, once
+  let justChecked = false;
+  if (isScan && !data.scanned_at) {
+    const up = await sb.from('invitations')
+      .update({ scanned_at: new Date().toISOString() })
+      .eq('code', code)
+      .is('scanned_at', null)
+      .select('usher_name, code, scanned_at')
+      .maybeSingle();
+    if (up.error) return showNotice('Check-In Failed: ' + up.error.message);
+    if (up.data) { data = up.data; justChecked = true; }
+    else {
+      // Another scan got there first, so read the saved time
+      const again = await sb.from('invitations').select('usher_name, code, scanned_at').eq('code', code).maybeSingle();
+      if (again.data) data = again.data;
+    }
+  }
+
   $('name').textContent = data.usher_name;
   const qr = qrcode(0, 'M');
-  qr.addData(new URL('ticket.html?c=' + encodeURIComponent(data.code), location.href).href);
+  qr.addData(new URL('ticket.html?c=' + encodeURIComponent(data.code) + '&scan=1', location.href).href);
   qr.make();
   $('qr').src = qr.createDataURL(8, 2);
   $('qrWrap').classList.remove('hidden');
@@ -100,9 +121,12 @@ async function load() {
   $('instr').classList.remove('hidden');
 
   const s = $('status');
-  if (data.scanned_at) {
+  if (justChecked) {
     s.className = 'status ok';
-    s.innerHTML = `&#10004; Checked In<small>${clock(data.scanned_at)}</small>`;
+    s.innerHTML = `&#10004; Checked In<small>Confirmed at ${clock(data.scanned_at)}</small>`;
+  } else if (data.scanned_at) {
+    s.className = 'status ok';
+    s.innerHTML = `&#10004; ${isScan ? 'Already Checked In' : 'Checked In'}<small>First scan at ${clock(data.scanned_at)}</small>`;
   } else {
     s.className = 'status wait';
     s.textContent = 'Ready For Check-In';
@@ -111,7 +135,7 @@ async function load() {
 }
 
 load();
-// Refresh the check-in status while the page is open
+// Refresh the status while the page is open
 setInterval(() => { if (code && !document.hidden) load(); }, 20000);
 </script>
 </body>

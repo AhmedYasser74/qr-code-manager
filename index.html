@@ -298,6 +298,8 @@ const newCode = () => `DRG-${randChunk(4)}-${randChunk(4)}`;
 
 // The personal page each usher opens
 const linkFor = code => new URL('ticket.html?c=' + encodeURIComponent(code), location.href).href;
+// The QR's link checks the usher in when it is scanned
+const scanLinkFor = code => new URL('ticket.html?c=' + encodeURIComponent(code) + '&scan=1', location.href).href;
 
 // What the usher receives: short, clear, one link
 const inviteText = r => `Hello ${r.usher_name},
@@ -458,7 +460,7 @@ async function generate() {
       ? { row: byPhone.get(x.phone), isNew: false }
       : { row: createdByPhone.get(x.phone), isNew: true }).filter(it => it.row);
 
-    items.forEach(it => cache.set(it.row.code, { row: it.row, url: qrDataUrl(linkFor(it.row.code)), isNew: it.isNew }));
+    items.forEach(it => cache.set(it.row.code, { row: it.row, url: qrDataUrl(scanLinkFor(it.row.code)), isNew: it.isNew }));
 
     renderCards(items);
     $('rows').innerHTML = '';
