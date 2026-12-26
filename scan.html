@@ -4,60 +4,78 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1B2A4A">
-<title>Dragobis · Usher Scanner</title>
+<title>Dragobis · Check-in Scanner</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--navy:#1B2A4A;--gold:#B8893A;--cream:#F4EFE4}
+:root{--navy:#1B2A4A;--navy2:#24376A;--gold:#C9962F;--gold2:#E8C170;--cream:#F4EFE4}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--navy);min-height:100vh}
-header{background:var(--navy);padding:10px 16px;text-align:center}
-header img{height:44px;border-radius:8px;background:var(--cream);padding:2px}
-main{max-width:520px;margin:0 auto;padding:16px}
-.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:60vh;margin:0 auto}
-video{width:100%;height:100%;object-fit:cover}
-.frame{position:absolute;inset:18%;border:3px solid var(--gold);border-radius:14px;pointer-events:none}
-.hint{text-align:center;color:#555;font-size:.92rem;margin:10px 0}
-button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:var(--navy);color:#fff}
-button.gold{background:var(--gold)}
-button.light{background:#fff;color:var(--navy);border:1px solid #d6d0c2}
-.center{text-align:center}
-.card{background:#fff;border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 1px 3px rgba(27,42,74,.08)}
-input{width:100%;padding:12px;border:1px solid #d6d0c2;border-radius:10px;font:inherit;text-transform:uppercase;letter-spacing:.06em}
-.manual{display:flex;gap:8px;margin-top:14px}
-.manual input{flex:1}
-.result-box{border-radius:16px;padding:20px;margin-top:14px;text-align:center}
-.result-box h2{margin:0 0 10px;font-size:1.5rem}
-.result-box p{margin:6px 0;font-size:1rem}
-.result-box .big{font-size:1.4rem;font-weight:700}
-.result-box.checking{background:#fff;color:var(--navy)}
-.result-box.ok{background:#16A34A;color:#fff}
-.result-box.used{background:#D97706;color:#fff}
-.result-box.invalid,.result-box.error{background:#B91C1C;color:#fff}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes drift{to{background-position:88px 44px}}
+@keyframes scan{0%,100%{top:18%}50%{top:80%}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,193,112,.7)}50%{box-shadow:0 0 0 16px rgba(232,193,112,0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.85)}70%{transform:scale(1.03)}100%{opacity:1;transform:none}}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--navy);
+  background-color:var(--cream);
+  background-image:radial-gradient(circle at 50% 100%,transparent 46%,rgba(201,150,47,.16) 47%,transparent 49%);
+  background-size:44px 22px;animation:drift 40s linear infinite}
+header{background:linear-gradient(120deg,var(--navy),var(--navy2));padding:14px;text-align:center;box-shadow:0 8px 26px rgba(27,42,74,.28)}
+header img{height:52px;border-radius:12px;background:var(--cream);padding:3px;animation:float 4s ease-in-out infinite}
+header p{margin:8px 0 0;color:var(--gold2);font-weight:800;letter-spacing:.2em;font-size:.72rem}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+.cam{position:relative;background:#0B1220;border-radius:24px;overflow:hidden;aspect-ratio:3/4;max-height:60vh;width:100%;margin:0 auto;box-shadow:0 22px 46px rgba(27,42,74,.35)}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.frame{position:absolute;inset:16%;border:3px solid var(--gold2);border-radius:20px;animation:pulse 2s infinite;pointer-events:none}
+.beam{position:absolute;left:18%;right:18%;height:3px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);box-shadow:0 0 14px var(--gold2);animation:scan 2.6s ease-in-out infinite;pointer-events:none}
+.cam.idle .beam,.cam.idle .frame{display:none}
+.cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;background:rgba(11,18,32,.55)}
+.cover.hidden{display:none}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:14px;padding:14px 18px;background:var(--navy);color:#fff;transition:transform .15s,box-shadow .2s}
+button:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(27,42,74,.2)}
+button:active{transform:scale(.98)}
+button.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy)}
+button.light{background:#fff;color:var(--navy);border:1px solid #E4DCCB}
+.hint{text-align:center;color:#6B7280;font-size:.92rem;margin:12px 0 0}
+.manual{display:flex;gap:10px;margin-top:16px}
+.manual input{flex:1;min-width:0;padding:14px;border:1.5px solid #E4DCCB;border-radius:14px;font:inherit;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#fff}
+.manual input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,150,47,.18)}
+.res{border-radius:24px;padding:24px 20px;margin-top:18px;text-align:center;animation:pop .5s both;box-shadow:0 16px 34px rgba(27,42,74,.18)}
+.res h2{margin:0 0 10px;font-size:1.55rem}
+.res p{margin:6px 0;font-size:1rem}
+.res .big{font-size:1.6rem;font-weight:800;margin:10px 0 14px}
+.res.checking{background:#fff;color:var(--navy)}
+.res.ok{background:linear-gradient(135deg,#16A34A,#22C55E);color:#fff}
+.res.used{background:linear-gradient(135deg,#D97706,#F59E0B);color:#fff}
+.res.invalid,.res.error{background:linear-gradient(135deg,#B91C1C,#EF4444);color:#fff}
 .hidden{display:none !important}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt="Dragobis"></header>
+<header>
+  <img src="logo.png" alt="Dragobis">
+  <p>CHECK-IN SCANNER</p>
+</header>
 
 <main>
-  <div class="cam">
+  <div class="cam idle" id="cam">
     <video id="video" playsinline muted></video>
     <div class="frame"></div>
+    <div class="beam"></div>
+    <div class="cover" id="cover">
+      <button class="gold" id="startBtn">Start camera</button>
+    </div>
   </div>
-  <div class="center" style="margin-top:12px">
-    <button id="startBtn" class="gold" style="width:100%">Start camera</button>
-  </div>
-  <p class="hint" id="camHint">Tap "Start camera", then point it at the guest QR code.</p>
+  <p class="hint" id="camHint">Tap Start camera, then point it at the usher's QR code.</p>
 
   <form class="manual" id="manualForm">
-    <input id="manual" placeholder="Or type code, e.g. DRG-ABCD-EFGH" autocomplete="off" autocapitalize="characters">
+    <input id="manual" placeholder="Or type the code, e.g. DRG-ABCD-EFGH" autocomplete="off" autocapitalize="characters">
     <button class="light" type="submit">Verify</button>
   </form>
 
-  <div id="result" class="result-box hidden"><div id="resultBody"></div></div>
-  <div class="center hidden" id="clearWrap"><button class="light" id="clearBtn" style="margin-top:12px">Clear</button></div>
+  <div id="result" class="res hidden"><div id="resultBody"></div></div>
+  <div style="text-align:center"><button class="light hidden" id="clearBtn" style="margin-top:14px">Clear</button></div>
 </main>
 
 <script src="config.js"></script>
@@ -81,8 +99,9 @@ async function startCamera() {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     video.srcObject = stream;
     await video.play();
-    $('startBtn').classList.add('hidden');
-    $('camHint').textContent = 'Point the camera at the guest QR code.';
+    $('cover').classList.add('hidden');
+    $('cam').classList.remove('idle');
+    $('camHint').textContent = 'Hold steady. The check-in happens automatically.';
     requestAnimationFrame(tick);
   } catch (err) {
     $('camHint').textContent = 'Camera not available. Type the code below instead.';
@@ -105,13 +124,12 @@ function tick() {
       const code = norm(found.data);
       if (code !== lastCode) { lastCode = code; verify(code); }
     } else if (now - lastSeen > 3000) {
-      lastCode = null; // QR left the view, so the next QR can be scanned
+      lastCode = null; // QR left the view, so the next one can be read
     }
   }
   requestAnimationFrame(tick);
 }
 
-// Manual entry always verifies
 $('manualForm').onsubmit = e => {
   e.preventDefault();
   const code = norm($('manual').value);
@@ -121,7 +139,7 @@ $('manualForm').onsubmit = e => {
 async function verify(code) {
   busy = true;
   showChecking(code);
-  // One-time check-in: update only if not scanned yet
+  // One-time check-in: only updates if this QR was not scanned before
   const { data, error } = await sb.from('invitations')
     .update({ scanned_at: new Date().toISOString() })
     .eq('code', code)
@@ -142,36 +160,31 @@ async function verify(code) {
 function done() { setTimeout(() => { busy = false; }, 1500); }
 
 function showChecking(code) {
-  $('result').className = 'result-box checking';
+  $('result').className = 'res checking';
   $('resultBody').innerHTML = `<p>Checking ${esc(code)}...</p>`;
-  $('clearWrap').classList.remove('hidden');
+  $('clearBtn').classList.remove('hidden');
 }
 
 function showResult(kind, x) {
-  const box = $('result');
-  box.className = 'result-box ' + kind;
   let html = '';
-  if (kind === 'ok') html = `<h2>&#10004; Access granted</h2>
-    <p class="big">${esc(x.guest_name)}</p>
-    <p>Team: <b>${esc(x.team_name)}</b></p>
-    <p>Usher: <b>${esc(x.usher_name)}</b></p>
+  if (kind === 'ok') html = `<h2>&#10004; Checked in</h2>
+    <p class="big">${esc(x.usher_name)}</p>
     <p>Scanned at <b>${clock(x.scanned_at)}</b></p>`;
-  if (kind === 'used') html = `<h2>Already scanned</h2>
-    <p class="big">${esc(x.guest_name)}</p>
-    <p>Team: <b>${esc(x.team_name)}</b></p>
-    <p>First scanned at <b>${x.scanned_at ? clock(x.scanned_at) : '—'}</b></p>`;
+  if (kind === 'used') html = `<h2>Already checked in</h2>
+    <p class="big">${esc(x.usher_name)}</p>
+    <p>First scan at <b>${x.scanned_at ? clock(x.scanned_at) : '—'}</b></p>`;
   if (kind === 'invalid') html = `<h2>Invalid code</h2>
     <p>${esc(x)}</p><p>This code does not exist. Check it with the admin.</p>`;
   if (kind === 'error') html = `<h2>Connection problem</h2>
     <p>${esc(x)}</p><p>Please try again.</p>`;
+  $('result').className = 'res ' + kind;
   $('resultBody').innerHTML = html;
-  $('result').classList.remove('hidden');
-  $('clearWrap').classList.remove('hidden');
+  $('clearBtn').classList.remove('hidden');
 }
 
 $('clearBtn').onclick = () => {
   $('result').classList.add('hidden');
-  $('clearWrap').classList.add('hidden');
+  $('clearBtn').classList.add('hidden');
   $('manual').value = '';
 };
 </script>

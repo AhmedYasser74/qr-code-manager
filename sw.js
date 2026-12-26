@@ -1,5 +1,5 @@
 // Caches the app so it opens offline after the first visit
-const CACHE = 'dragobis-v2';
+const CACHE = 'dragobis-v3';
 const FILES = [
   './',
   'index.html',

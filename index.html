@@ -9,140 +9,198 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--navy:#1B2A4A;--gold:#B8893A;--cream:#F4EFE4;--muted:#6B7280;--line:#d6d0c2;--ok:#15803D;--bad:#B91C1C;--warn:#B45309}
+:root{--navy:#1B2A4A;--navy2:#24376A;--gold:#C9962F;--gold2:#E8C170;--cream:#F4EFE4;--paper:#FFFDF8;--line:#E4DCCB;--muted:#6B7280;--ok:#15803D;--bad:#B91C1C;--warn:#B45309;--radius:18px}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--navy);min-height:100vh}
-header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 18px;flex-wrap:wrap}
-header img{height:44px;border-radius:8px;background:var(--cream);padding:2px}
-header h1{font-size:1rem;margin:0;letter-spacing:.12em;font-weight:600;flex:1}
-button,.btn{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:var(--navy);color:#fff;text-decoration:none;display:inline-block}
-button.gold{background:var(--gold)}
-button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
-button.light,.btn.light{background:#fff;color:var(--navy);border:1px solid var(--line)}
-button:disabled{opacity:.5;cursor:default}
-main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
-.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 1px 3px rgba(27,42,74,.08);margin-bottom:16px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
-input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
-.field{margin-bottom:10px}
-.tabs{display:flex;gap:8px;margin-bottom:16px}
-.tabs button{background:#fff;color:var(--navy);border:1px solid var(--line)}
-.tabs button.active{background:var(--navy);color:#fff}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
-.stat{background:#fff;border-radius:14px;padding:14px;text-align:center}
-.stat b{display:block;font-size:1.6rem}
-.stat span{font-size:.8rem;color:var(--muted)}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #ece7db;vertical-align:top}
-th{color:var(--muted);font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
-.pill.ok{background:#DCFCE7;color:var(--ok)}
-.pill.wait{background:#FEF3C7;color:var(--warn)}
-.result{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.result img{width:200px;height:200px;border:1px solid #ece7db;border-radius:12px;padding:8px;background:#fff}
-.code{font-family:Consolas,monospace;font-size:1.3rem;letter-spacing:.1em;color:var(--gold);font-weight:700}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.msg{padding:10px 12px;border-radius:10px;font-size:.9rem;margin-top:10px;display:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.9)}70%{transform:scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes shimmer{to{background-position:200% center}}
+@keyframes drift{to{background-position:88px 44px}}
+@keyframes sweep{to{left:130%}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--navy);
+  background-color:var(--cream);
+  background-image:radial-gradient(circle at 50% 100%,transparent 46%,rgba(201,150,47,.16) 47%,transparent 49%);
+  background-size:44px 22px;animation:drift 40s linear infinite}
+.hidden{display:none !important}
+
+/* Header */
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 18px;flex-wrap:wrap;
+  background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;box-shadow:0 8px 26px rgba(27,42,74,.28)}
+header img{height:46px;border-radius:10px;background:var(--cream);padding:3px;animation:float 4s ease-in-out infinite}
+.brand{flex:1;line-height:1.1}
+.brand span{font-weight:800;letter-spacing:.24em;font-size:1rem;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 4s linear infinite}
+.brand small{display:block;opacity:.7;font-size:.74rem;letter-spacing:.08em;margin-top:3px}
+
+/* Buttons */
+.btn{position:relative;overflow:hidden;font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 18px;cursor:pointer;color:#fff;background:var(--navy);
+  transition:transform .15s,box-shadow .2s,opacity .2s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-20deg);pointer-events:none}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(27,42,74,.22)}
+.btn:hover::after{animation:sweep .8s ease}
+.btn:active{transform:scale(.98)}
+.btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy)}
+.btn.ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35)}
+.btn.light{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.danger{background:#fff;color:var(--bad);border:1px solid #F1C4C4}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* Cards, forms */
+main{max-width:1000px;margin:0 auto;padding:22px 16px 70px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-bottom:18px;box-shadow:0 12px 32px rgba(27,42,74,.07);animation:fadeUp .5s both}
+.sec{margin:0 0 4px;font-size:1.08rem}
+.sub{color:var(--muted);margin:0 0 14px;font-size:.92rem}
+label{display:block;font-size:.76rem;font-weight:700;color:var(--muted);margin:0 0 6px;letter-spacing:.03em}
+input,textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--navy);transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,150,47,.18)}
+.phone{display:flex;align-items:stretch;border:1.5px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.phone:focus-within{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,150,47,.18)}
+.phone .pre{display:flex;align-items:center;gap:7px;padding:0 12px;background:#FAF6EC;border-right:1px solid var(--line);font-weight:800;white-space:nowrap}
+.phone input{border:0;border-radius:0;box-shadow:none;flex:1;min-width:0}
+.flag{width:22px;height:15px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.14);display:block}
+.urow{display:grid;grid-template-columns:1.1fr 1.2fr 1.1fr auto;gap:12px;align-items:end;padding:14px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:#fff;animation:fadeUp .35s both}
+.urow .btn{padding:11px 14px}
+.row-actions{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:8px}
+.row-actions .btn{flex:0 0 auto}
+.paste{margin-bottom:14px}
+.paste summary{cursor:pointer;color:var(--gold);font-weight:800;margin-bottom:10px}
+.paste textarea{margin-bottom:8px}
+.msg{display:none;padding:11px 14px;border-radius:12px;font-size:.9rem;margin-top:12px;white-space:pre-line}
 .msg.show{display:block}
 .msg.err{background:#FEE2E2;color:var(--bad)}
-.msg.good{background:#DCFCE7;color:var(--ok)}
-.hidden{display:none !important}
-.row-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-input.search{max-width:300px}
-.login{max-width:360px;margin:50px auto;text-align:center}
-.login img{height:120px;margin-bottom:8px}
-.login h2{margin:8px 0 16px;letter-spacing:.1em;font-size:1rem}
-.login form{text-align:left}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-.box{background:#fff;border-radius:16px;padding:22px;max-width:360px}
+
+/* Segmented tabs */
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:18px;box-shadow:0 6px 16px rgba(27,42,74,.06)}
+.seg button{border:0;background:transparent;font:inherit;font-weight:700;color:var(--navy);padding:9px 20px;border-radius:999px;cursor:pointer;transition:all .25s}
+.seg button.on{background:var(--navy);color:#fff;box-shadow:0 4px 12px rgba(27,42,74,.3)}
+
+/* Results */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px;text-align:center;box-shadow:0 10px 24px rgba(27,42,74,.08);animation:pop .5s both;animation-delay:calc(var(--i) * 70ms)}
+.qcard img{width:180px;height:180px;border-radius:14px;border:1px solid var(--line);padding:6px;background:#fff}
+.qcard h4{margin:12px 0 2px;font-size:1.02rem}
+.code{font-family:Consolas,monospace;color:var(--gold);font-weight:800;letter-spacing:.08em;margin-top:6px}
+.tag{display:inline-block;margin-top:8px;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;background:#E8F5EC;color:var(--ok)}
+.tag.again{background:#FEF3C7;color:var(--warn)}
+.qcard .actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+
+/* Stats + table */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.stat{border-radius:var(--radius);padding:18px;color:#fff;background:linear-gradient(135deg,var(--navy),var(--navy2));box-shadow:0 10px 24px rgba(27,42,74,.18);animation:fadeUp .5s both}
+.stat:nth-child(2){background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy)}
+.stat:nth-child(3){background:linear-gradient(135deg,#7D8699,#4B5366)}
+.stat b{display:block;font-size:2.1rem;line-height:1}
+.stat span{font-size:.82rem;opacity:.9}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #EFE9DC;vertical-align:top}
+th{color:var(--muted);font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+tbody tr{animation:fadeUp .4s both}
+tbody tr:hover{background:#FBF7EE}
+.ccode{font-family:Consolas,monospace;font-size:.85rem;color:var(--gold);font-weight:800}
+.pill{display:inline-block;padding:4px 11px;border-radius:999px;font-size:.78rem;font-weight:800;white-space:nowrap}
+.pill.ok{background:#DCFCE7;color:var(--ok)}
+.pill.wait{background:#FEF3C7;color:var(--warn)}
+input.search{max-width:320px}
+
+/* Login */
+.login{max-width:380px;margin:40px auto;text-align:center}
+.login img{height:130px;animation:float 4s ease-in-out infinite}
+.login h2{margin:8px 0 0;letter-spacing:.14em;font-size:.95rem;color:var(--gold)}
+.login form{text-align:left;margin-top:14px}
+
+/* Toast + modal */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:13px 18px;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.28);animation:toastIn .3s both;z-index:20;max-width:92vw;font-size:.92rem}
+.toast.note{background:var(--gold);color:var(--navy)}
+.modal{position:fixed;inset:0;background:rgba(15,22,40,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.box{background:#fff;border-radius:18px;padding:24px;max-width:360px;animation:pop .4s both}
 .box li{margin-bottom:8px}
-@media (max-width:640px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}.result img{width:160px;height:160px}}
+
+@media (max-width:700px){
+  .urow{grid-template-columns:1fr}
+  .urow .btn{width:100%}
+  .stats{grid-template-columns:1fr 1fr 1fr}
+  .stat b{font-size:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
 <body>
 
 <header>
   <img src="logo.png" alt="Dragobis">
-  <h1>INVITATIONS</h1>
-  <button class="ghost hidden" id="installBtn">Install app</button>
-  <button class="ghost hidden" id="logoutBtn">Log out</button>
+  <div class="brand"><span>DRAGOBIS</span><small>Invitations</small></div>
+  <button class="btn ghost hidden" id="installBtn">Install app</button>
+  <button class="btn ghost hidden" id="logoutBtn">Log out</button>
 </header>
 
 <!-- LOGIN -->
 <section id="loginView" class="card login">
   <img src="logo.png" alt="Dragobis">
-  <h2>ADMIN LOGIN</h2>
+  <h2>ADMIN SIGN IN</h2>
   <form id="loginForm">
     <div class="field"><label>Username</label><input id="lUser" autocomplete="username" required></div>
+    <div style="height:10px"></div>
     <div class="field"><label>Password</label><input id="lPass" type="password" autocomplete="current-password" required></div>
-    <button class="gold" style="width:100%">Log in</button>
+    <div style="height:14px"></div>
+    <button class="btn gold" style="width:100%">Sign in</button>
     <div id="loginMsg" class="msg err">Wrong username or password.</div>
   </form>
 </section>
 
 <!-- ADMIN -->
 <main id="appView" class="hidden">
-  <div class="tabs">
-    <button id="tabSend" class="active">Send invitation</button>
+  <div class="seg">
+    <button id="tabSend" class="on">Send QR codes</button>
     <button id="tabTrack">Tracking</button>
   </div>
 
-  <!-- Send -->
   <div id="sendPanel">
-    <div class="card">
-      <form id="inviteForm">
-        <div class="grid">
-          <div class="field"><label>Guest name *</label><input id="gName" required></div>
-          <div class="field"><label>Guest WhatsApp number (with country code, e.g. 201001234567)</label><input id="gPhone" inputmode="tel"></div>
-          <div class="field"><label>Guest email</label><input id="gEmail" type="email"></div>
-          <div class="field"><label>Usher name *</label><input id="uName" required></div>
-          <div class="field"><label>Team name *</label><input id="tName" required></div>
-        </div>
-        <button class="gold" id="createBtn">Create unique QR code</button>
-        <div id="formMsg" class="msg err"></div>
-      </form>
-    </div>
+    <section class="card">
+      <h3 class="sec">1 · Add ushers</h3>
+      <p class="sub">Name, WhatsApp number and email for each usher. Egypt +20 is added automatically.</p>
 
-    <div id="resultCard" class="card hidden">
-      <div class="result">
-        <img id="qrImg" alt="QR code">
-        <div>
-          <div class="code" id="resCode"></div>
-          <div id="resInfo" style="color:var(--muted);margin-top:6px;font-size:.92rem"></div>
-        </div>
+      <details class="paste">
+        <summary>Paste a list instead</summary>
+        <textarea id="paste" rows="4" placeholder="Mona Hassan, 01001234567, mona@mail.com&#10;Ahmed Ali, 01112345678, ahmed@mail.com"></textarea>
+        <button class="btn light" id="pasteBtn" type="button">Add pasted ushers</button>
+      </details>
+
+      <div id="rows"></div>
+
+      <div class="row-actions">
+        <button class="btn light" id="addBtn" type="button">+ Add usher</button>
+        <button class="btn gold" id="genBtn" type="button">Generate QR codes</button>
       </div>
-      <div class="actions">
-        <button id="waBtn">Send on WhatsApp</button>
-        <button id="mailBtn">Send by email</button>
-        <a class="btn light" id="dlBtn" download="qr.png">Download QR</a>
-      </div>
-      <p style="color:var(--muted);font-size:.85rem;margin:14px 0 0">WhatsApp and email open with the message filled in. Attach the downloaded QR image to the message before sending.</p>
-      <div id="resMsg" class="msg err"></div>
-    </div>
+      <div id="formMsg" class="msg err"></div>
+    </section>
+
+    <section id="resultsWrap" class="hidden">
+      <h3 class="sec">2 · Send each QR</h3>
+      <p class="sub">Tap <b>Share QR</b> and pick WhatsApp or Mail. The QR image is attached on phones. On a PC, use <b>Download</b> and attach the image yourself.</p>
+      <div id="qgrid" class="qgrid"></div>
+    </section>
   </div>
 
-  <!-- Tracking -->
   <div id="trackPanel" class="hidden">
     <div class="stats">
-      <div class="stat"><b id="sTotal">0</b><span>Total invites</span></div>
-      <div class="stat"><b id="sScanned">0</b><span>Scanned</span></div>
-      <div class="stat"><b id="sPending">0</b><span>Not yet scanned</span></div>
+      <div class="stat"><b id="sTotal">0</b><span>Ushers</span></div>
+      <div class="stat"><b id="sScanned">0</b><span>Checked in</span></div>
+      <div class="stat"><b id="sPending">0</b><span>Not yet</span></div>
     </div>
-    <div class="card">
-      <div class="row-actions">
-        <input class="search" id="search" placeholder="Search guest, team, usher, code">
-        <button class="light" id="refreshBtn">Refresh</button>
+    <section class="card">
+      <div class="row-actions" style="margin:0 0 14px">
+        <input class="search" id="search" placeholder="Search name, number, email, code">
+        <button class="btn light" id="refreshBtn">Refresh</button>
       </div>
       <div class="scroll">
         <table>
-          <thead><tr><th>Guest</th><th>Team</th><th>Usher</th><th>Code</th><th>Sent</th><th>Status</th><th>Scanned at</th></tr></thead>
-          <tbody id="rows"></tbody>
+          <thead><tr><th>Usher</th><th>WhatsApp</th><th>Email</th><th>Code</th><th>Sent</th><th>Status</th><th>Checked in</th></tr></thead>
+          <tbody id="trows"></tbody>
         </table>
       </div>
       <div id="trackMsg" class="msg err"></div>
-    </div>
+    </section>
   </div>
 </main>
 
@@ -154,7 +212,7 @@ input.search{max-width:300px}
       <li>Tap the Share button <b>&#8679;</b> at the bottom of Safari.</li>
       <li>Choose <b>Add to Home Screen</b>, then tap <b>Add</b>.</li>
     </ol>
-    <button id="iosClose" style="width:100%">Got it</button>
+    <button class="btn gold" id="iosClose" style="width:100%">Got it</button>
   </div>
 </div>
 
@@ -167,6 +225,34 @@ const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = iso => iso ? new Date(iso).toLocaleString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}) : '—';
+const FLAG = `<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="Egypt flag"><rect width="30" height="7" fill="#CE1126"/><rect y="7" width="30" height="6" fill="#FFFFFF"/><rect y="13" width="30" height="7" fill="#000000"/></svg>`;
+
+// ---------- Helpers ----------
+function toast(text, kind = '') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3800);
+}
+function showFormMsg(text) { $('formMsg').textContent = text; $('formMsg').classList.add('show'); }
+
+// Egyptian mobile: 010 / 011 / 012 / 015 + 8 digits. Returns 20XXXXXXXXXX or null.
+function normPhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('20')) d = d.slice(2);
+  if (d.startsWith('0')) d = d.slice(1);
+  return /^1[0125]\d{8}$/.test(d) ? '20' + d : null;
+}
+const prettyPhone = p => { if (!p) return '—'; const l = p.slice(2); return `+20 ${l.slice(0,3)} ${l.slice(3,6)} ${l.slice(6)}`; };
+
+// Unique code: DRG-XXXX-XXXX (no 0/O/1/I)
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function randChunk(n) { const a = new Uint32Array(n); crypto.getRandomValues(a); return Array.from(a, v => ALPHABET[v % ALPHABET.length]).join(''); }
+const newCode = () => `DRG-${randChunk(4)}-${randChunk(4)}`;
+
+const inviteText = r => `Hello ${r.usher_name},\n\nYour access QR code for ${CFG.EVENT_NAME} is attached. Keep it safe and show it at check-in.\n\nCode (if the QR cannot be scanned): ${r.code}`;
 
 // ---------- Install button ----------
 let installPrompt = null;
@@ -209,84 +295,194 @@ function showTab(t) {
   const send = t === 'send';
   $('sendPanel').classList.toggle('hidden', !send);
   $('trackPanel').classList.toggle('hidden', send);
-  $('tabSend').classList.toggle('active', send);
-  $('tabTrack').classList.toggle('active', !send);
+  $('tabSend').classList.toggle('on', send);
+  $('tabTrack').classList.toggle('on', !send);
   if (!send) loadTracking();
 }
 $('tabSend').onclick = () => showTab('send');
 $('tabTrack').onclick = () => showTab('track');
 
-// ---------- Unique code: DRG-XXXX-XXXX ----------
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
-function randChunk(n) {
-  const a = new Uint32Array(n); crypto.getRandomValues(a);
-  return Array.from(a, v => ALPHABET[v % ALPHABET.length]).join('');
+// ---------- Usher rows ----------
+function rowHTML(d) {
+  return `<div class="urow">
+    <div><label>Usher name</label><input data-k="name" placeholder="Full name" value="${esc(d.name)}"></div>
+    <div><label>WhatsApp number</label>
+      <div class="phone"><span class="pre">${FLAG}+20</span><input data-k="phone" inputmode="numeric" placeholder="10 1234 5678" value="${esc(d.phone)}"></div>
+    </div>
+    <div><label>Email</label><input data-k="email" type="email" placeholder="name@mail.com" value="${esc(d.email)}"></div>
+    <button class="btn danger" type="button" data-rm>Remove</button>
+  </div>`;
 }
-const newCode = () => `DRG-${randChunk(4)}-${randChunk(4)}`;
-
-// ---------- Create invitation ----------
-let lastRow = null;
-const inviteText = r => `Hello ${r.guest_name},\n\nPlease find your access QR code for ${CFG.EVENT_NAME}. Show it to the usher at the entrance.\n\nAccess code (if the QR cannot be scanned): ${r.code}\nUsher: ${r.usher_name}\nTeam: ${r.team_name}`;
-
-$('inviteForm').onsubmit = async e => {
-  e.preventDefault();
-  $('formMsg').classList.remove('show');
-  const btn = $('createBtn'); btn.disabled = true; btn.textContent = 'Creating...';
-  try {
-    const base = {
-      guest_name: $('gName').value.trim(),
-      guest_phone: $('gPhone').value.trim() || null,
-      guest_email: $('gEmail').value.trim() || null,
-      usher_name: $('uName').value.trim(),
-      team_name: $('tName').value.trim()
-    };
-    let row = null;
-    for (let i = 0; i < 5 && !row; i++) {               // retry if a random code already exists
-      const { data, error } = await sb.from('invitations').insert({ ...base, code: newCode() }).select().single();
-      if (!error) row = data;
-      else if (error.code !== '23505') throw error;     // 23505 = duplicate code
-    }
-    if (!row) throw new Error('Could not create a unique code. Please try again.');
-    lastRow = row;
-    const qr = qrcode(0, 'M'); qr.addData(row.code); qr.make();
-    const url = qr.createDataURL(8, 4);
-    $('qrImg').src = url;
-    $('dlBtn').href = url;
-    $('dlBtn').download = `${row.code}.png`;
-    $('resCode').textContent = row.code;
-    $('resInfo').textContent = `${row.guest_name} · ${row.team_name} · Usher: ${row.usher_name}`;
-    $('resMsg').classList.remove('show');
-    $('resultCard').classList.remove('hidden');
-    $('inviteForm').reset();
-  } catch (err) {
-    $('formMsg').textContent = 'Error: ' + err.message;
-    $('formMsg').classList.add('show');
-  } finally {
-    btn.disabled = false; btn.textContent = 'Create unique QR code';
-  }
+function countRows() {
+  const n = $('rows').children.length;
+  $('genBtn').textContent = n ? `Generate ${n} QR code${n > 1 ? 's' : ''}` : 'Generate QR codes';
+}
+function addRow(d = {}) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = rowHTML({ name: '', phone: '', email: '', ...d }).trim();
+  const el = wrap.firstChild;
+  el.querySelector('[data-rm]').onclick = () => { el.remove(); countRows(); };
+  $('rows').appendChild(el);
+  countRows();
+}
+function readRows() {
+  return [...$('rows').children]
+    .map(el => ({
+      name: el.querySelector('[data-k=name]').value.trim(),
+      phone: el.querySelector('[data-k=phone]').value,
+      email: el.querySelector('[data-k=email]').value.trim().toLowerCase()
+    }))
+    .filter(r => r.name || r.phone || r.email); // ignore completely blank rows
+}
+$('addBtn').onclick = () => addRow();
+$('pasteBtn').onclick = () => {
+  const lines = $('paste').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return toast('Paste at least one line first', 'note');
+  lines.forEach(l => {
+    const p = l.split(/[,;\t]/).map(s => s.trim());
+    addRow({ name: p[0] || '', phone: p[1] || '', email: p[2] || '' });
+  });
+  $('paste').value = '';
+  toast(`${lines.length} usher${lines.length > 1 ? 's' : ''} added`);
 };
 
-async function markSent(via) {
+// ---------- Generate QR codes (one per usher, in one batch) ----------
+const cache = new Map(); // code -> { row, url, blob, isNew }
+
+async function makeQR(row) {
+  const qr = qrcode(0, 'M');
+  qr.addData(row.code);
+  qr.make();
+  const url = qr.createDataURL(8, 4);
+  const blob = await (await fetch(url)).blob();
+  return { url, blob };
+}
+
+$('genBtn').onclick = generate;
+async function generate() {
+  $('formMsg').classList.remove('show');
+  const raw = readRows();
+  if (!raw.length) return toast('Add at least one usher', 'note');
+
+  const problems = [], list = [], seenPhone = new Set(), seenMail = new Set();
+  raw.forEach((r, i) => {
+    const label = r.name || `Row ${i + 1}`;
+    if (!r.name) return problems.push(`Row ${i + 1}: name is missing`);
+    const phone = normPhone(r.phone);
+    if (!phone) return problems.push(`${label}: enter an Egyptian mobile, e.g. 010 1234 5678`);
+    if (seenPhone.has(phone)) return problems.push(`${label}: this number is listed twice`);
+    if (r.email && seenMail.has(r.email)) return problems.push(`${label}: this email is listed twice`);
+    seenPhone.add(phone);
+    if (r.email) seenMail.add(r.email);
+    list.push({ name: r.name, phone, email: r.email || null });
+  });
+  if (problems.length) showFormMsg(problems.join('\n'));
+  if (!list.length) return;
+
+  const btn = $('genBtn');
+  btn.disabled = true; btn.textContent = 'Generating...';
+  try {
+    // Ushers who already have a QR keep it (one QR per usher)
+    const { data: existing, error: e1 } = await sb.from('invitations').select('*').in('usher_phone', list.map(x => x.phone));
+    if (e1) throw e1;
+    const byPhone = new Map((existing || []).map(r => [r.usher_phone, r]));
+
+    const fresh = list.filter(x => !byPhone.has(x.phone));
+    let created = [];
+    if (fresh.length) {
+      const payload = fresh.map(x => ({ code: newCode(), usher_name: x.name, usher_phone: x.phone, usher_email: x.email }));
+      const { data, error } = await sb.from('invitations').insert(payload).select();
+      if (error) {
+        throw new Error(error.code === '23505'
+          ? 'A number or email is already registered by another admin. Refresh and try again.'
+          : error.message);
+      }
+      created = data || [];
+    }
+    const createdByPhone = new Map(created.map(r => [r.usher_phone, r]));
+
+    const items = list.map(x => byPhone.has(x.phone)
+      ? { row: byPhone.get(x.phone), isNew: false }
+      : { row: createdByPhone.get(x.phone), isNew: true }).filter(it => it.row);
+
+    await Promise.all(items.map(async it => {
+      const { url, blob } = await makeQR(it.row);
+      cache.set(it.row.code, { row: it.row, url, blob, isNew: it.isNew });
+    }));
+
+    renderCards(items);
+    $('rows').innerHTML = '';
+    addRow();
+    $('paste').value = '';
+    toast(`${items.length} QR code${items.length > 1 ? 's' : ''} ready`);
+  } catch (err) {
+    showFormMsg('Error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    countRows();
+  }
+}
+
+function renderCards(items) {
+  $('qgrid').innerHTML = items.map((it, i) => {
+    const c = cache.get(it.row.code);
+    return `<article class="qcard" style="--i:${i}">
+      <img src="${c.url}" alt="QR for ${esc(it.row.usher_name)}">
+      <h4>${esc(it.row.usher_name)}</h4>
+      <div style="color:var(--muted);font-size:.85rem">${prettyPhone(it.row.usher_phone)}</div>
+      <div class="code">${esc(it.row.code)}</div>
+      <span class="tag ${it.isNew ? '' : 'again'}">${it.isNew ? 'New QR' : 'Already has a QR'}</span>
+      <div class="actions">
+        <button class="btn gold" data-share="${esc(it.row.code)}">Share QR</button>
+        <button class="btn light" data-dl="${esc(it.row.code)}">Download</button>
+      </div>
+    </article>`;
+  }).join('');
+  $('resultsWrap').classList.remove('hidden');
+  $('resultsWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('qgrid').onclick = e => {
+  const s = e.target.closest('[data-share]');
+  const d = e.target.closest('[data-dl]');
+  if (s) shareCard(s.dataset.share);
+  if (d) download(d.dataset.dl);
+};
+
+function download(code) {
+  const c = cache.get(code);
+  const a = document.createElement('a');
+  a.href = c.url;
+  a.download = `${code}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+// Share the QR image itself (phones attach it to WhatsApp or Mail)
+async function shareCard(code) {
+  const c = cache.get(code);
+  const file = new File([c.blob], `${code}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: CFG.EVENT_NAME, text: inviteText(c.row) });
+      markSent(code, 'Share');
+    } catch (err) {
+      if (err.name !== 'AbortError') toast('Could not share. Use Download instead.', 'note');
+    }
+  } else {
+    download(code);
+    toast('This device cannot share files. The QR was downloaded, so attach it in WhatsApp or email.', 'note');
+  }
+}
+
+async function markSent(code, via) {
   const { error } = await sb.from('invitations')
     .update({ sent_via: via, sent_at: new Date().toISOString() })
-    .eq('code', lastRow.code);
-  if (error) { $('resMsg').textContent = 'Could not save the send status: ' + error.message; $('resMsg').classList.add('show'); }
+    .eq('code', code);
+  if (error) toast('Shared, but the status did not save: ' + error.message, 'note');
+  else toast('Shared and recorded');
 }
-
-$('waBtn').onclick = () => {
-  if (!lastRow) return;
-  const phone = (lastRow.guest_phone || '').replace(/\D/g, '');
-  if (!phone) { $('resMsg').textContent = 'No WhatsApp number was entered for this guest.'; $('resMsg').classList.add('show'); return; }
-  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(inviteText(lastRow))}`, '_blank');
-  markSent('WhatsApp');
-};
-
-$('mailBtn').onclick = () => {
-  if (!lastRow) return;
-  const subject = `Your access QR code - ${CFG.EVENT_NAME}`;
-  location.href = `mailto:${lastRow.guest_email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(inviteText(lastRow))}`;
-  markSent('Email');
-};
 
 // ---------- Tracking ----------
 let allRows = [];
@@ -299,25 +495,27 @@ async function loadTracking() {
 }
 function renderTracking() {
   const q = $('search').value.trim().toLowerCase();
-  const rows = allRows.filter(r => !q || [r.guest_name, r.team_name, r.usher_name, r.code].some(v => (v || '').toLowerCase().includes(q)));
+  const rows = allRows.filter(r => !q || [r.usher_name, r.usher_phone, r.usher_email, r.code].some(v => (v || '').toLowerCase().includes(q)));
   const scanned = allRows.filter(r => r.scanned_at).length;
   $('sTotal').textContent = allRows.length;
   $('sScanned').textContent = scanned;
   $('sPending').textContent = allRows.length - scanned;
-  $('rows').innerHTML = rows.map(r => `<tr>
-      <td>${esc(r.guest_name)}</td>
-      <td>${esc(r.team_name)}</td>
-      <td>${esc(r.usher_name)}</td>
-      <td style="font-family:Consolas,monospace;font-size:.85rem">${esc(r.code)}</td>
+  $('trows').innerHTML = rows.map(r => `<tr>
+      <td><b>${esc(r.usher_name)}</b></td>
+      <td>${prettyPhone(r.usher_phone)}</td>
+      <td>${esc(r.usher_email || '—')}</td>
+      <td class="ccode">${esc(r.code)}</td>
       <td>${r.sent_via ? esc(r.sent_via) + '<br><small style="color:var(--muted)">' + fmt(r.sent_at) + '</small>' : '—'}</td>
-      <td>${r.scanned_at ? '<span class="pill ok">Scanned</span>' : '<span class="pill wait">Pending</span>'}</td>
+      <td>${r.scanned_at ? '<span class="pill ok">Checked in</span>' : '<span class="pill wait">Waiting</span>'}</td>
       <td>${fmt(r.scanned_at)}</td>
-    </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">No invitations yet.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">No ushers yet.</td></tr>';
 }
 $('search').oninput = renderTracking;
 $('refreshBtn').onclick = loadTracking;
 setInterval(() => { if (isLoggedIn() && !$('trackPanel').classList.contains('hidden')) loadTracking(); }, 15000);
 
+// ---------- Start ----------
+addRow();
 showApp();
 </script>
 </body>
