@@ -1,5 +1,5 @@
 // Caches the app so it opens offline after the first visit
-const CACHE = 'dragobis-v4';
+const CACHE = 'dragobis-v5';
 const FILES = [
   './',
   'index.html',
@@ -12,7 +12,9 @@ const FILES = [
   'icon-512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
-  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'
+  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js'
 ];
 
 self.addEventListener('install', e => {
