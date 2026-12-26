@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2A4A">
+<title>Dragobis · Your Access Pass</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#1B2A4A;--navy2:#2A4179;--gold:#C9962F;--gold2:#EBC97A;--cream:#F4EFE4;--ink:#16203A;--muted:#6B7280;--ok:#15803D}
+*{box-sizing:border-box}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.9)}70%{transform:scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes shimmer{to{background-position:200% center}}
+@keyframes drift{to{background-position:96px 48px}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(201,150,47,.5)}50%{box-shadow:0 0 0 14px rgba(201,150,47,0)}}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  background-color:var(--cream);
+  background-image:radial-gradient(circle at 50% 100%,transparent 46%,rgba(201,150,47,.14) 47%,transparent 49%);
+  background-size:44px 22px;animation:drift 40s linear infinite}
+header{background:linear-gradient(120deg,var(--navy),var(--navy2));padding:22px 16px;text-align:center;box-shadow:0 10px 30px rgba(27,42,74,.3)}
+header img{height:64px;border-radius:14px;background:var(--cream);padding:4px;animation:float 4s ease-in-out infinite;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+header p{margin:12px 0 0;color:var(--gold2);font-weight:900;letter-spacing:.24em;font-size:.74rem}
+main{max-width:420px;margin:0 auto;padding:24px 16px 60px}
+.pass{position:relative;background:#fff;border-radius:28px;padding:28px 22px;text-align:center;box-shadow:0 24px 50px rgba(27,42,74,.16);border:1px solid #E6DECD;animation:fadeUp .6s both;overflow:hidden}
+.pass::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold))}
+.eyebrow{margin:6px 0 4px;color:var(--gold);font-weight:900;letter-spacing:.16em;font-size:.74rem}
+h1{margin:0;font-size:1.6rem;font-weight:900;line-height:1.2}
+.qr{margin:22px auto 12px;width:250px;height:250px;border-radius:22px;padding:14px;background:#fff;border:1px solid #E6DECD;box-shadow:0 12px 28px rgba(27,42,74,.12);animation:pop .7s .15s both}
+.qr img{width:100%;height:100%;display:block}
+.code{font-family:Consolas,monospace;font-size:1.15rem;font-weight:800;color:var(--gold);letter-spacing:.12em}
+.instr{color:var(--muted);margin:12px 0 0;font-size:.95rem;line-height:1.5}
+.status{margin-top:20px;border-radius:16px;padding:14px;font-weight:800;animation:fadeUp .5s .3s both}
+.status.wait{background:#FFF7E6;color:#8A5A00;animation:glow 2.4s infinite}
+.status.ok{background:#E8F5EC;color:var(--ok)}
+.status small{display:block;font-weight:600;margin-top:4px;opacity:.85}
+.notice{display:none;margin-top:18px;background:#FEE2E2;color:#B91C1C;border-radius:16px;padding:16px;font-weight:700;text-align:center}
+.notice.show{display:block}
+.hidden{display:none !important}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Dragobis">
+  <p>USHER ACCESS PASS</p>
+</header>
+
+<main>
+  <section class="pass" id="pass">
+    <div class="eyebrow">WELCOME</div>
+    <h1 id="name">Loading...</h1>
+    <div class="qr hidden" id="qrWrap"><img id="qr" alt="Your QR code"></div>
+    <div class="code hidden" id="code"></div>
+    <p class="instr hidden" id="instr">Show this QR code to the scanner at check-in.</p>
+    <div class="status hidden" id="status"></div>
+  </section>
+  <div class="notice" id="notice"></div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const CFG = window.APP_CONFIG;
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clock = iso => new Date(iso).toLocaleString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+
+const code = new URLSearchParams(location.search).get('c');
+
+function showNotice(text) {
+  $('name').textContent = 'Access Pass';
+  $('notice').textContent = text;
+  $('notice').classList.add('show');
+}
+
+async function load() {
+  if (!code) return showNotice('No Code Found. Please use the link you received.');
+  const { data, error } = await sb.from('invitations')
+    .select('usher_name, code, scanned_at')
+    .eq('code', code.trim().toUpperCase())
+    .maybeSingle();
+
+  if (error) return showNotice('Connection Problem. Please Refresh The Page.');
+  if (!data) return showNotice('Invitation Not Found. Please Check Your Link Or Contact The Admin.');
+
+  $('name').textContent = data.usher_name;
+  const qr = qrcode(0, 'M');
+  qr.addData(data.code);
+  qr.make();
+  $('qr').src = qr.createDataURL(8, 2);
+  $('qrWrap').classList.remove('hidden');
+  $('code').textContent = data.code;
+  $('code').classList.remove('hidden');
+  $('instr').classList.remove('hidden');
+
+  const s = $('status');
+  if (data.scanned_at) {
+    s.className = 'status ok';
+    s.innerHTML = `&#10004; Checked In<small>${clock(data.scanned_at)}</small>`;
+  } else {
+    s.className = 'status wait';
+    s.textContent = 'Ready For Check-In';
+  }
+  s.classList.remove('hidden');
+}
+
+load();
+// Refresh the check-in status while the page is open
+setInterval(() => { if (code && !document.hidden) load(); }, 20000);
+</script>
+</body>
+</html>

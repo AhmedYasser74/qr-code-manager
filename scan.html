@@ -64,7 +64,7 @@ button.light{background:#fff;color:var(--navy);border:1px solid #E4DCCB}
     <div class="frame"></div>
     <div class="beam"></div>
     <div class="cover" id="cover">
-      <button class="gold" id="startBtn">Start camera</button>
+      <button class="gold" id="startBtn">Start Camera</button>
     </div>
   </div>
   <p class="hint" id="camHint">Tap Start camera, then point it at the usher's QR code.</p>
@@ -167,15 +167,15 @@ function showChecking(code) {
 
 function showResult(kind, x) {
   let html = '';
-  if (kind === 'ok') html = `<h2>&#10004; Checked in</h2>
+  if (kind === 'ok') html = `<h2>&#10004; Checked In</h2>
     <p class="big">${esc(x.usher_name)}</p>
-    <p>Scanned at <b>${clock(x.scanned_at)}</b></p>`;
-  if (kind === 'used') html = `<h2>Already checked in</h2>
+    <p>Scanned At <b>${clock(x.scanned_at)}</b></p>`;
+  if (kind === 'used') html = `<h2>Already Checked In</h2>
     <p class="big">${esc(x.usher_name)}</p>
-    <p>First scan at <b>${x.scanned_at ? clock(x.scanned_at) : '—'}</b></p>`;
-  if (kind === 'invalid') html = `<h2>Invalid code</h2>
+    <p>First Scan At <b>${x.scanned_at ? clock(x.scanned_at) : '—'}</b></p>`;
+  if (kind === 'invalid') html = `<h2>Invalid Code</h2>
     <p>${esc(x)}</p><p>This code does not exist. Check it with the admin.</p>`;
-  if (kind === 'error') html = `<h2>Connection problem</h2>
+  if (kind === 'error') html = `<h2>Connection Problem</h2>
     <p>${esc(x)}</p><p>Please try again.</p>`;
   $('result').className = 'res ' + kind;
   $('resultBody').innerHTML = html;
