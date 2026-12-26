@@ -47,7 +47,7 @@ button.light{background:#fff;color:var(--navy);border:1px solid #E4DCCB}
 .res.checking{background:#fff;color:var(--navy)}
 .res.ok{background:linear-gradient(135deg,#16A34A,#22C55E);color:#fff}
 .res.used{background:linear-gradient(135deg,#D97706,#F59E0B);color:#fff}
-.res.invalid,.res.error{background:linear-gradient(135deg,#B91C1C,#EF4444);color:#fff}
+.res.invalid,.res.notqr,.res.error{background:linear-gradient(135deg,#B91C1C,#EF4444);color:#fff}
 .hidden{display:none !important}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
@@ -88,6 +88,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clock = iso => new Date(iso).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
 const norm = s => String(s || '').trim().toUpperCase();
+// Accepts a bare code or the usher's link, and returns a valid DRG code or null
+function codeFrom(text) {
+  let s = String(text || '').trim();
+  try { const c = new URL(s).searchParams.get('c'); if (c) s = c; } catch (e) {}
+  s = s.toUpperCase();
+  return /^DRG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(s) ? s : null;
+}
 
 const video = $('video');
 const canvas = document.createElement('canvas');
@@ -121,8 +128,12 @@ function tick() {
     const found = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
     if (found && found.data) {
       lastSeen = now;
-      const code = norm(found.data);
-      if (code !== lastCode) { lastCode = code; verify(code); }
+      const raw = found.data;
+      if (raw !== lastCode) {
+        lastCode = raw;
+        const code = codeFrom(raw);
+        if (code) verify(code); else showResult('notqr', raw);
+      }
     } else if (now - lastSeen > 3000) {
       lastCode = null; // QR left the view, so the next one can be read
     }
@@ -132,8 +143,8 @@ function tick() {
 
 $('manualForm').onsubmit = e => {
   e.preventDefault();
-  const code = norm($('manual').value);
-  if (code) verify(code);
+  const code = codeFrom($('manual').value);
+  if (code) verify(code); else showResult('notqr', $('manual').value);
 };
 
 async function verify(code) {
@@ -173,6 +184,8 @@ function showResult(kind, x) {
   if (kind === 'used') html = `<h2>Already Checked In</h2>
     <p class="big">${esc(x.usher_name)}</p>
     <p>First Scan At <b>${x.scanned_at ? clock(x.scanned_at) : '—'}</b></p>`;
+  if (kind === 'notqr') html = `<h2>Not An Access Code</h2>
+    <p>This QR code is not a Dragobis access code.</p><p>Ask the usher to open their pass and show it again.</p>`;
   if (kind === 'invalid') html = `<h2>Invalid Code</h2>
     <p>${esc(x)}</p><p>This code does not exist. Check it with the admin.</p>`;
   if (kind === 'error') html = `<h2>Connection Problem</h2>

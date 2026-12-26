@@ -91,7 +91,7 @@ async function load() {
 
   $('name').textContent = data.usher_name;
   const qr = qrcode(0, 'M');
-  qr.addData(data.code);
+  qr.addData(new URL('ticket.html?c=' + encodeURIComponent(data.code), location.href).href);
   qr.make();
   $('qr').src = qr.createDataURL(8, 2);
   $('qrWrap').classList.remove('hidden');

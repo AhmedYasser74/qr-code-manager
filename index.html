@@ -458,7 +458,7 @@ async function generate() {
       ? { row: byPhone.get(x.phone), isNew: false }
       : { row: createdByPhone.get(x.phone), isNew: true }).filter(it => it.row);
 
-    items.forEach(it => cache.set(it.row.code, { row: it.row, url: qrDataUrl(it.row.code), isNew: it.isNew }));
+    items.forEach(it => cache.set(it.row.code, { row: it.row, url: qrDataUrl(linkFor(it.row.code)), isNew: it.isNew }));
 
     renderCards(items);
     $('rows').innerHTML = '';
