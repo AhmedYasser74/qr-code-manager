@@ -74,7 +74,7 @@ const params = new URLSearchParams(location.search);
 const code = (params.get('c') || '').trim().toUpperCase();
 // scan=1 is only in the QR code. Opening it with a phone camera is the check-in.
 // The link in the usher's message has no scan flag, so opening it only shows the pass.
-const isScan = params.get('scan') === '1';
+const isScan = false; // check-in/out is recorded only by a signed-in team leader or admin
 
 function showNotice(text) {
   $('name').textContent = 'Access Pass';
