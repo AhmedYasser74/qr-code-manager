@@ -408,6 +408,9 @@ body::before,body::after{opacity:.18}
 .lbl{display:block;font-size:.8rem;font-weight:800;color:var(--muted);margin:0 0 6px}
 .lbl .ic{width:15px;height:15px;margin-right:6px}
 
+.maplink{display:inline-flex;align-items:center;gap:5px;color:var(--mail);font-weight:800;text-decoration:none;white-space:nowrap}
+.maplink .ic{width:15px;height:15px}
+
 /* team tiles */
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
 .p{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 12px;border-radius:16px;background:var(--soft);border-top:6px solid var(--s);min-width:0;transition:transform .2s;animation:fadeUp .4s both}
@@ -440,6 +443,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('dragobis-theme'
   <defs>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500L19 19M19 5l-1.5 1.5M6.500 17.500L5 19"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 010 8"/><path d="M22 21c0-3-2-5-5-6"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
@@ -604,7 +608,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('dragobis-theme'
     <section class="page hidden" id="page-team">
       <section class="card">
         <div class="card-head">
-          <div><h3><svg class="ic"><use href="#i-qr"/></svg> Scan QR</h3><p>Choose the event, then scan the usher's pass. The first scan checks in, the second checks out.</p></div>
+          <div><h3><svg class="ic"><use href="#i-qr"/></svg> Scan QR</h3><p>Choose the event, then scan the usher's pass. The first scan checks in, the second checks out. Location must be on, and it is saved with each scan.</p></div>
         </div>
         <div class="scan-grid">
           <div class="cam" id="cam"><video id="video" playsinline muted></video><svg viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M20 55V20h35M145 20h35v35M180 145v35h-35M55 180H20v-35"/><path d="M65 65h25v25H65zM112 65h25v25h-25zM65 112h25v25H65zM115 115h18v18" stroke-width="10" opacity=".35"/><rect class="beam" x="30" y="38" width="140" height="4" rx="2" fill="#F2B632" stroke="none"/></svg><div class="frame"></div><button class="btn gold" id="scanBtn">Start Camera</button></div>
@@ -631,6 +635,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('dragobis-theme'
             <label class="lbl" for="evDate"><svg class="ic"><use href="#i-clock"/></svg>Date</label><input class="plain" id="evDate" type="date" aria-label="Event date" required>
             <label class="lbl" for="evLoc"><svg class="ic"><use href="#i-home"/></svg>Location</label><input class="plain" id="evLoc" placeholder="Location" required>
             <label class="lbl" for="evNotes"><svg class="ic"><use href="#i-file"/></svg>Details (optional)</label><input class="plain" id="evNotes" placeholder="Details / notes">
+            <button type="button" class="btn light block" id="evPinBtn" style="margin-bottom:6px"><svg class="ic"><use href="#i-pin"/></svg> Pin venue at my location</button>
+            <div class="muted" id="evPinInfo" style="margin-bottom:10px;font-size:.82rem">Optional. Tap this while you are at the venue.</div>
             <button class="btn gold block">Add Event</button>
           </form>
           <div class="tags" id="evList"></div>
@@ -758,8 +764,8 @@ try{document.documentElement.dataset.theme=localStorage.getItem('dragobis-theme'
         </div>
         <div class="muted" id="evInfo" style="margin-bottom:12px;font-weight:700"></div>
         <div class="table-wrap">
-          <table class="utable" style="min-width:1250px">
-            <thead><tr><th>Event</th><th>Usher</th><th>Team Leader</th><th>WhatsApp</th><th>Code</th><th>Status</th><th>Check In</th><th>Scanned By</th><th>Check Out</th><th>Scanned By</th><th>QR / Resend</th></tr></thead>
+          <table class="utable" style="min-width:1500px">
+            <thead><tr><th>Event</th><th>Usher</th><th>Team Leader</th><th>WhatsApp</th><th>Code</th><th>Status</th><th>Check In</th><th>Scanned By</th><th>In Location</th><th>Check Out</th><th>Scanned By</th><th>Out Location</th><th>QR / Resend</th></tr></thead>
             <tbody id="trows"></tbody>
           </table>
         </div>
@@ -1115,7 +1121,7 @@ function renderTeam() {
   $('mIn').textContent = n.in;
   $('mOut').textContent = n.out;
   $('mWait').textContent = n.wait;
-  $('evList').innerHTML = events.map(x => `<span>${esc(x.name)} · ${esc(x.event_date || '—')} · ${esc(x.location || '—')}</span>`).join('');
+  $('evList').innerHTML = events.map(x => `<span>${esc(x.name)} · ${esc(x.event_date || '—')} · ${esc(x.location || '—')}${hasPoint(x.lat, x.lng) ? ` · <a class="maplink" href="${mapUrl(x.lat, x.lng)}" target="_blank" rel="noopener">Map</a>` : ''}</span>`).join('');
 
   const groups = me.admin
     ? leaders.map(l => ({ title: l.full_name, sub: '@' + l.username, list: allRows.filter(r => r.leader === l.username) }))
@@ -1161,15 +1167,26 @@ $('teams').onchange = async e => {
   loadAll();
 };
 
+let venue = null;
+const PIN_HINT = 'Optional. Tap this while you are at the venue.';
+$('evPinBtn').onclick = async () => {
+  $('evPinInfo').textContent = 'Getting location…';
+  try {
+    venue = await getLocation();
+    $('evPinInfo').textContent = `Venue pinned (±${venue.acc} m).`;
+  } catch (e) { venue = null; $('evPinInfo').textContent = e.message; }
+};
 $('evForm').onsubmit = async e => {
   e.preventDefault();
   const form = e.target;
   const { error } = await sb.from('events').insert({
     name: $('evName').value.trim(), event_date: $('evDate').value,
-    location: $('evLoc').value.trim(), notes: $('evNotes').value.trim()
+    location: $('evLoc').value.trim(), notes: $('evNotes').value.trim(), lat: venue?.lat ?? null, lng: venue?.lng ?? null
   });
   if (error) return toast(error.code === '23505' ? 'An event with this name already exists' : error.message, 'err');
   form.reset();
+  venue = null;
+  $('evPinInfo').textContent = PIN_HINT;
   picked = false;
   toast('Event added', 'ok');
   loadAll();
@@ -1184,6 +1201,23 @@ $('ldForm').onsubmit = async e => {
   toast('Team leader created', 'ok');
   loadAll();
 };
+
+// ---------- Location ----------
+function getLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('This browser cannot read location.'));
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }),
+      e => reject(new Error(e.code === 1
+        ? 'Location is blocked. Allow it for this site in your browser settings, then scan again.'
+        : 'Could not get your location. Turn on GPS, move near a window or outside, then scan again.')),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 15000 });
+  });
+}
+const hasPoint = (lat, lng) => lat != null && lng != null;
+const mapUrl = (lat, lng) => `https://www.google.com/maps?q=${Number(lat)},${Number(lng)}`;
+const mapLink = (lat, lng, acc) => !hasPoint(lat, lng) ? '—'
+  : `<a class="maplink" href="${mapUrl(lat, lng)}" target="_blank" rel="noopener">${icon('pin')} View map</a>${acc != null ? `<br><small class="muted">±${Number(acc)} m</small>` : ''}`;
 
 // ---------- Scanner: first scan checks in, second scan checks out ----------
 function scanResult(kind, title, text = '') {
@@ -1205,19 +1239,23 @@ async function record(text) {
   if (!me.admin && u.leader !== me.user) return scanResult('err', 'Not in your team', u.usher_name);
   const found = await sb.from('attendance').select('*').eq('event_id', ev.id).eq('code', code).maybeSingle();
   if (found.error) return scanResult('err', 'Connection problem', found.error.message);
-  const a = found.data, now = new Date().toISOString();
+  const a = found.data;
+  if (a?.check_out) return scanResult('warn', 'Already checked out', `${u.usher_name} · ${fmt(a.check_out)}`);
+  if (a && Date.now() - new Date(a.check_in) < 60000) return scanResult('warn', 'Just checked in', `${u.usher_name}: wait 1 minute to check out.`);
+
+  // No location, no check-in or check-out
+  scanResult('', 'Getting location…', u.usher_name);
+  let at;
+  try { at = await getLocation(); } catch (e) { return scanResult('err', 'Not saved', e.message); }
+  const now = new Date().toISOString();
 
   if (!a) {
-    const { error } = await sb.from('attendance').insert({ event_id: ev.id, code, leader_name: leaderName(u), in_by: me.name });
+    const { error } = await sb.from('attendance').insert({ event_id: ev.id, code, leader_name: leaderName(u), in_by: me.name, in_lat: at.lat, in_lng: at.lng, in_acc: at.acc });
     if (error) return scanResult('err', 'Check-in failed', error.message);
     await sb.from('invitations').update({ scanned_at: now }).eq('code', code).is('scanned_at', null);
     scanResult('in', '✔ Checked IN', `${u.usher_name} · ${fmt(now)}`);
-  } else if (a.check_out) {
-    scanResult('warn', 'Already checked out', `${u.usher_name} · ${fmt(a.check_out)}`);
-  } else if (Date.now() - new Date(a.check_in) < 60000) {
-    scanResult('warn', 'Just checked in', `${u.usher_name}: wait 1 minute to check out.`);
   } else {
-    const { data, error } = await sb.from('attendance').update({ check_out: now, out_by: me.name })
+    const { data, error } = await sb.from('attendance').update({ check_out: now, out_by: me.name, out_lat: at.lat, out_lng: at.lng, out_acc: at.acc })
       .eq('event_id', ev.id).eq('code', code).is('check_out', null).select();
     if (error || !data?.length) return scanResult('err', 'Check-out failed', error?.message || 'Please scan again.');
     scanResult('out', '✔ Checked OUT', `${u.usher_name} · ${fmt(now)}`);
@@ -1673,13 +1711,13 @@ function renderTrack() {
   $('trows').innerHTML = view.map(r => `<tr>
       <td>${esc(r.ev)}</td><td><b>${esc(r.u.usher_name)}</b></td><td>${esc(r.ln)}</td>
       <td>${prettyPhone(r.u.usher_phone)}</td><td class="ccode">${esc(r.u.code)}</td><td>${pill(r.st)}</td>
-      <td>${fmt(r.a.check_in)}</td><td>${esc(r.a.in_by || '—')}</td>
-      <td>${fmt(r.a.check_out)}</td><td>${esc(r.a.out_by || '—')}</td>
+      <td>${fmt(r.a.check_in)}</td><td>${esc(r.a.in_by || '—')}</td><td>${mapLink(r.a.in_lat, r.a.in_lng, r.a.in_acc)}</td>
+      <td>${fmt(r.a.check_out)}</td><td>${esc(r.a.out_by || '—')}</td><td>${mapLink(r.a.out_lat, r.a.out_lng, r.a.out_acc)}</td>
       <td><div class="re">
         <button class="chip ghostc" data-qr="${esc(r.u.code)}">${icon('qr')} Show QR</button>
         <button class="chip wa" data-resend="${esc(r.u.code)}" data-via="WhatsApp">${icon('whatsapp')} WhatsApp</button>
         <button class="chip mail" data-resend="${esc(r.u.code)}" data-via="Email">${icon('mail')} Email</button>
-      </div></td></tr>`).join('') || '<tr><td colspan="11" class="muted" style="text-align:center;padding:30px">No ushers match this view.</td></tr>';
+      </div></td></tr>`).join('') || '<tr><td colspan="13" class="muted" style="text-align:center;padding:30px">No ushers match this view.</td></tr>';
 }
 document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
   filter = b.dataset.f;
@@ -1696,7 +1734,9 @@ $('exportBtn').onclick = () => {
   const label = { wait: 'Waiting', in: 'Checked in', out: 'Checked out' };
   const sheet = XLSX.utils.json_to_sheet(view.map(r => ({
     Event: r.ev, Usher: r.u.usher_name, 'Team Leader': r.ln, WhatsApp: r.u.usher_phone, Code: r.u.code, Status: label[r.st],
-    'Check In': full(r.a.check_in), 'Checked In By': r.a.in_by || '', 'Check Out': full(r.a.check_out), 'Checked Out By': r.a.out_by || ''
+    'Check In': full(r.a.check_in), 'Checked In By': r.a.in_by || '', 'Check Out': full(r.a.check_out), 'Checked Out By': r.a.out_by || '',
+    'Check In Location': hasPoint(r.a.in_lat, r.a.in_lng) ? mapUrl(r.a.in_lat, r.a.in_lng) : '', 'Check In Accuracy (m)': r.a.in_acc ?? '',
+    'Check Out Location': hasPoint(r.a.out_lat, r.a.out_lng) ? mapUrl(r.a.out_lat, r.a.out_lng) : '', 'Check Out Accuracy (m)': r.a.out_acc ?? ''
   })));
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, 'Attendance');
