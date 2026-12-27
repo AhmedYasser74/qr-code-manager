@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14213D">
-<title>Dragobis · Usher Invitations</title>
+<title>Dragobis · Usher Manager</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -329,10 +329,45 @@ main{max-width:1120px;margin:0 auto;padding:26px 18px 90px}
   .hero h1{font-size:1.6rem}
   .rules{grid-template-columns:1fr}
 }
+
+/* ---------- Team, scanner, events ---------- */
+body.is-leader .admin-only{display:none !important}
+.sel{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit;background:#fff;color:var(--ink);outline:none}
+.sel:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(212,160,58,.18)}
+.track-tools .sel,.mini{width:auto}
+.mini{padding:6px 10px;border-radius:10px;font-size:.8rem}
+.plain{display:block;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit;background:#fff;outline:none;margin-bottom:10px}
+.plain:focus{border-color:var(--gold)}
+.scan-grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:22px;align-items:start}
+.cam{position:relative;background:#0B1220;border-radius:22px;overflow:hidden;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;inset:16%;border:3px solid var(--gold2);border-radius:20px;animation:pulse 2s infinite;pointer-events:none}
+.cam .btn{z-index:2}
+.cam.live .btn{position:absolute;bottom:12px}
+.cam:not(.live) .frame,.cam:not(.live) video{display:none}
+.res{border-radius:20px;padding:22px;text-align:center;margin-top:14px;background:#FBF8F1;border:1px solid var(--line);color:var(--muted);font-weight:700}
+.res b{display:block;font-size:1.4rem;margin-bottom:4px}
+.res.in{background:linear-gradient(135deg,#16A34A,#22C55E);color:#fff;border:0;animation:pop .4s both}
+.res.out{background:linear-gradient(135deg,#2563EB,#60A5FA);color:#fff;border:0;animation:pop .4s both}
+.res.warn{background:var(--warnbg);color:var(--warn)}
+.res.err{background:var(--badbg);color:var(--bad)}
+.manual{display:flex;gap:8px;margin-top:12px}
+.manual .plain{margin:0;text-transform:uppercase;min-width:0}
+.pill.out{background:var(--mailbg);color:var(--mail)}
+.team-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.team-head h3{margin:0;font-size:1.1rem;font-weight:900}
+.team-head small{color:var(--muted);font-weight:700}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tags span{background:#FBF8F1;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:700}
+.stats{grid-template-columns:repeat(4,1fr) !important}
+.stat:nth-child(3){background:linear-gradient(135deg,#2563EB,#60A5FA) !important}
+.stat:nth-child(4){background:linear-gradient(135deg,#D97706,#FBBF24)}
+.grid2.forms{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.grid2 > *,.scan-grid > *{min-width:0}
+@media (max-width:760px){.scan-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr !important}.track-tools .sel{width:100%}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
-<script src="tracking.js"></script>
 <body>
 
 <!-- Icon sprite -->
@@ -378,14 +413,14 @@ main{max-width:1120px;margin:0 auto;padding:26px 18px 90px}
     <ul class="perks">
       <li><span class="pi"><svg class="ic"><use href="#i-qr"/></svg></span><div><b>One QR per usher</b><br><small>Unique, and never duplicated</small></div></li>
       <li><span class="pi"><svg class="ic"><use href="#i-send"/></svg></span><div><b>Send in one go</b><br><small>WhatsApp or email, from one screen</small></div></li>
-      <li><span class="pi"><svg class="ic"><use href="#i-shield"/></svg></span><div><b>Live check-in tracking</b><br><small>See every scan as it happens</small></div></li>
+      <li><span class="pi"><svg class="ic"><use href="#i-shield"/></svg></span><div><b>Check in and check out</b><br><small>Team leaders scan the same QR twice</small></div></li>
     </ul>
   </div>
   <div class="auth-form-wrap">
     <form class="auth-form" id="loginForm" novalidate>
-      <div class="kicker"><svg class="ic"><use href="#i-lock"/></svg> ADMIN ACCESS</div>
+      <div class="kicker"><svg class="ic"><use href="#i-lock"/></svg> TEAM SIGN IN</div>
       <h2>Welcome back</h2>
-      <p class="lead">Sign in with your admin credentials to manage ushers and check-ins.</p>
+      <p class="lead">Admins and team leaders sign in here.</p>
 
       <div class="field" id="fUser">
         <label for="lUser">Username</label>
@@ -418,11 +453,11 @@ main{max-width:1120px;margin:0 auto;padding:26px 18px 90px}
   <header class="topbar">
     <div class="brand">
       <img src="logo.png" alt="Dragobis">
-      <div><b>DRAGOBIS</b><small>Usher Invitations</small></div>
+      <div><b>DRAGOBIS</b><small id="roleName">Usher Manager</small></div>
     </div>
     <nav class="tabs">
-      <a class="tab" href="attendance.html" style="text-decoration:none"><span>Events &amp; Teams</span></a>
       <button class="tab on" data-go="home"><svg class="ic"><use href="#i-home"/></svg><span>Home</span></button>
+      <button class="tab" data-go="team"><svg class="ic"><use href="#i-users"/></svg><span>Team</span></button>
       <button class="tab" data-go="send"><svg class="ic"><use href="#i-send"/></svg><span>Add &amp; Send</span></button>
       <button class="tab" data-go="track"><svg class="ic"><use href="#i-chart"/></svg><span>Tracking</span></button>
     </nav>
@@ -491,9 +526,59 @@ main{max-width:1120px;margin:0 auto;padding:26px 18px 90px}
         <div class="steps" style="margin-top:18px">
           <div class="stepc"><div class="n">1</div><b>Add ushers</b><span>Type them in, paste a list, or import an Excel or CSV file.</span></div>
           <div class="stepc"><div class="n">2</div><b>Send passes</b><span>Send WhatsApp or email to all ushers, or one by one.</span></div>
-          <div class="stepc"><div class="n">3</div><b>Check in on the day</b><span>Each usher scans their own pass. Tracking updates instantly.</span></div>
+          <div class="stepc"><div class="n">3</div><b>Check in and out</b><span>The team leader scans the pass to check in, and again to check out.</span></div>
         </div>
       </section>
+    </section>
+
+    <!-- TEAM MANAGEMENT -->
+    <section class="page hidden" id="page-team">
+      <section class="card">
+        <div class="card-head">
+          <div><h3><svg class="ic"><use href="#i-qr"/></svg> Scan QR</h3><p>Choose the event, then scan the usher's pass. The first scan checks in, the second checks out.</p></div>
+        </div>
+        <div class="scan-grid">
+          <div class="cam" id="cam"><video id="video" playsinline muted></video><div class="frame"></div><button class="btn gold" id="scanBtn">Start Camera</button></div>
+          <div>
+            <select class="sel" id="scanEvent" aria-label="Event to scan for"></select>
+            <div class="res" id="scanRes">Ready to scan</div>
+            <form class="manual" id="manualForm"><input class="plain" id="manual" placeholder="Or type the code: DRG-XXXX-XXXX" autocomplete="off"><button class="btn light">Verify</button></form>
+          </div>
+        </div>
+      </section>
+
+      <div class="kpis">
+        <article class="kpi k1"><div class="ki"><svg class="ic lg"><use href="#i-users"/></svg></div><div><b id="mTotal">0</b><span>Team members</span></div></article>
+        <article class="kpi k2"><div class="ki"><svg class="ic lg"><use href="#i-check"/></svg></div><div><b id="mIn">0</b><span>Checked in now</span></div></article>
+        <article class="kpi k4"><div class="ki"><svg class="ic lg"><use href="#i-logout"/></svg></div><div><b id="mOut">0</b><span>Checked out</span></div></article>
+        <article class="kpi k3"><div class="ki"><svg class="ic lg"><use href="#i-clock"/></svg></div><div><b id="mWait">0</b><span>Waiting</span></div></article>
+      </div>
+
+      <div class="grid2 admin-only forms">
+        <section class="card">
+          <h3 style="margin:0 0 14px">Add Event</h3>
+          <form id="evForm">
+            <input class="plain" id="evName" placeholder="Event name" required>
+            <input class="plain" id="evDate" type="date" aria-label="Event date" required>
+            <input class="plain" id="evLoc" placeholder="Location" required>
+            <input class="plain" id="evNotes" placeholder="Details / notes">
+            <button class="btn gold block">Add Event</button>
+          </form>
+          <div class="tags" id="evList"></div>
+        </section>
+        <section class="card">
+          <h3 style="margin:0 0 14px">Add Team Leader</h3>
+          <form id="ldForm">
+            <input class="plain" id="ldName" placeholder="Team leader name" required>
+            <input class="plain" id="ldUser" placeholder="Username" autocomplete="off" required>
+            <input class="plain" id="ldPass" type="password" placeholder="Password (8 or more)" autocomplete="new-password" minlength="8" required>
+            <button class="btn gold block">Create Leader</button>
+          </form>
+        </section>
+      </div>
+
+      <div style="margin-bottom:14px"><button class="btn gold" data-go="send"><svg class="ic"><use href="#i-plus"/></svg> Add Ushers</button></div>
+      <div id="teams"></div>
     </section>
 
     <!-- ADD & SEND -->
@@ -510,6 +595,8 @@ main{max-width:1120px;margin:0 auto;padding:26px 18px 90px}
             <button class="btn light" id="pasteToggle"><svg class="ic"><use href="#i-file"/></svg> Paste List</button>
           </div>
         </div>
+
+        <div class="field admin-only"><label for="addLeader">Team leader for these ushers</label><select class="sel" id="addLeader"></select></div>
 
         <div class="paste-box hidden" id="pasteBox">
           <label style="display:block;font-weight:800;font-size:.85rem;color:var(--muted);margin-bottom:8px">One usher per line: name, WhatsApp number, email</label>
@@ -577,26 +664,33 @@ main{max-width:1120px;margin:0 auto;padding:26px 18px 90px}
     <!-- TRACKING -->
     <section class="page hidden" id="page-track">
       <div class="stats">
-        <div class="stat"><div><b id="sTotal">0</b><span>Ushers</span></div><svg class="ic"><use href="#i-users"/></svg></div>
-        <div class="stat"><div><b id="sScanned">0</b><span>Checked in</span></div><svg class="ic"><use href="#i-check"/></svg></div>
-        <div class="stat"><div><b id="sPending">0</b><span>Waiting</span></div><svg class="ic"><use href="#i-clock"/></svg></div>
+        <div class="stat"><div><b id="sTotal">0</b><span>Records</span></div><svg class="ic"><use href="#i-users"/></svg></div>
+        <div class="stat"><div><b id="sIn">0</b><span>Checked in now</span></div><svg class="ic"><use href="#i-check"/></svg></div>
+        <div class="stat"><div><b id="sOut">0</b><span>Checked out</span></div><svg class="ic"><use href="#i-logout"/></svg></div>
+        <div class="stat"><div><b id="sWait">0</b><span>Waiting</span></div><svg class="ic"><use href="#i-clock"/></svg></div>
       </div>
       <section class="card">
         <div class="track-tools">
-          <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="search" placeholder="Search name, number, email or code"></div>
+          <select class="sel" id="trackEvent" aria-label="Filter by event"></select>
+          <select class="sel admin-only" id="trackLeader" aria-label="Filter by team leader"></select>
+          <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="search" placeholder="Search name, number, leader or code"></div>
+        </div>
+        <div class="track-tools">
           <div class="filters">
             <button class="chip on" data-f="all">All</button>
-            <button class="chip" data-f="in">Checked in</button>
             <button class="chip" data-f="wait">Waiting</button>
+            <button class="chip" data-f="in">Checked in</button>
+            <button class="chip" data-f="out">Checked out</button>
           </div>
           <div class="head-actions">
-            <button class="chip wa" id="remindBtn"><svg class="ic"><use href="#i-send"/></svg> Remind Waiting Ushers</button>
+            <button class="btn light" id="exportBtn"><svg class="ic"><use href="#i-download"/></svg> Export Excel</button>
             <button class="btn light" id="refreshBtn"><svg class="ic"><use href="#i-refresh"/></svg> Refresh</button>
           </div>
         </div>
+        <div class="muted" id="evInfo" style="margin-bottom:12px;font-weight:700"></div>
         <div class="table-wrap">
-          <table class="utable" style="min-width:900px">
-            <thead><tr><th>Usher</th><th>WhatsApp</th><th>Email</th><th>Code</th><th>Last Sent</th><th>Status</th><th>Checked In</th><th>Resend</th></tr></thead>
+          <table class="utable" style="min-width:1250px">
+            <thead><tr><th>Event</th><th>Usher</th><th>Team Leader</th><th>WhatsApp</th><th>Code</th><th>Status</th><th>Check In</th><th>Scanned By</th><th>Check Out</th><th>Scanned By</th><th>QR / Resend</th></tr></thead>
             <tbody id="trows"></tbody>
           </table>
         </div>
@@ -652,6 +746,14 @@ main{max-width:1120px;margin:0 auto;padding:26px 18px 90px}
   </div>
 </div>
 
+<!-- Usher QR -->
+<div id="qrModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="sheet" style="max-width:340px;text-align:center">
+    <h3 id="qrName" style="margin:0"></h3><img id="qrImg" alt="Usher QR code" style="width:100%"><p class="qcode" id="qrCode"></p>
+    <button class="btn gold block" data-close>Close</button>
+  </div>
+</div>
+
 <!-- Send queue (one usher per tap) -->
 <div id="queueBar" class="queue hidden"></div>
 
@@ -670,6 +772,7 @@ main{max-width:1120px;margin:0 auto;padding:26px 18px 90px}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
@@ -743,7 +846,7 @@ const inviteText = r => `Hello ${r.usher_name},
 
 You are invited as an usher for ${CFG.EVENT_NAME}.
 
-Open your personal access page and show the QR code at check-in:
+Open your personal access page and show the QR code to your team leader at check-in and check-out:
 ${linkFor(r.code)}
 
 Your code: ${r.code}`;
@@ -773,7 +876,7 @@ $('iosClose').onclick = () => $('iosGuide').classList.add('hidden');
 window.addEventListener('appinstalled', () => $('installBtn').classList.add('hidden'));
 
 // ---------- Password (hashed in the database, config value until changed) ----------
-const SESSION_KEY = 'dragobis-admin';
+const SESSION_KEY = 'dragobis-user';
 async function sha256(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -787,12 +890,23 @@ async function checkPassword(input) {
 }
 
 // ---------- Login ----------
-const isLoggedIn = () => sessionStorage.getItem(SESSION_KEY) === '1';
+let me = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+const isLoggedIn = () => !!me;
 function showApp() {
   const on = isLoggedIn();
   $('loginView').classList.toggle('hidden', on);
   $('appView').classList.toggle('hidden', !on);
-  if (on) { go('home'); loadAll(); }
+  if (!on) return;
+  document.body.classList.toggle('is-leader', !me.admin);
+  $('roleName').textContent = me.admin ? 'Admin' : 'Team Leader · ' + me.name;
+  go(me.admin ? 'home' : 'team');
+}
+async function signIn(u, p) {
+  if (u === CFG.ADMIN_USERNAME) return await checkPassword(p) ? { user: u, name: 'Admin', admin: true } : null;
+  const { data, error } = await sb.from('team_leaders').select('username,full_name')
+    .eq('username', u).eq('password_hash', await sha256(p)).maybeSingle();
+  if (error) toast('Could not sign in: ' + error.message, 'err');
+  return data ? { user: data.username, name: data.full_name, admin: false } : null;
 }
 ['lUser', 'lPass'].forEach(id => $(id).addEventListener('input', () => { clearField($(id)); hideBanner('loginMsg'); }));
 $('loginForm').onsubmit = async e => {
@@ -802,19 +916,21 @@ $('loginForm').onsubmit = async e => {
   fieldState($('lPass'), p ? '' : 'Enter your password');
   if (!u || !p) return;
   setBusy($('loginBtn'), true, 'Signing in');
-  const good = u === CFG.ADMIN_USERNAME && await checkPassword(p);
+  const who = await signIn(u, p);
   setBusy($('loginBtn'), false);
-  if (good) {
-    sessionStorage.setItem(SESSION_KEY, '1');
+  if (who) {
+    me = who;
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(me));
     $('lPass').value = '';
     showApp();
-    toast('Welcome back, Admin', 'ok');
+    toast('Welcome back, ' + me.name, 'ok');
   } else {
     banner('loginMsg', 'err', 'Wrong username or password. Please try again.');
     $('lPass').select();
   }
 };
-$('logoutBtn').onclick = () => { sessionStorage.removeItem(SESSION_KEY); showApp(); };
+// Reload on logout so no team data stays in memory
+$('logoutBtn').onclick = () => { sessionStorage.removeItem(SESSION_KEY); location.reload(); };
 
 // Show / hide password (eye icon)
 document.querySelectorAll('[data-eye]').forEach(btn => btn.onclick = () => {
@@ -827,24 +943,65 @@ document.querySelectorAll('[data-eye]').forEach(btn => btn.onclick = () => {
 
 // ---------- Navigation ----------
 function go(tab) {
+  if (tab !== 'team') stopCamera();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
-  ['home', 'send', 'track'].forEach(t => $('page-' + t).classList.toggle('hidden', t !== tab));
-  if (tab === 'home' || tab === 'track') loadAll();
+  ['home', 'team', 'send', 'track'].forEach(t => $('page-' + t).classList.toggle('hidden', t !== tab));
+  loadAll();
 }
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 $('eventName').textContent = CFG.EVENT_NAME;
 
 // ---------- Data ----------
-let allRows = [];
+let allRows = [], events = [], leaders = [], att = [], picked = false;
 async function loadAll() {
   if (!isLoggedIn()) return;
-  const { data, error } = await sb.from('invitations').select('*').order('created_at', { ascending: false });
-  if (error) { toast('Could not load data: ' + error.message, 'err'); return; }
-  allRows = data || [];
+  const [i, e, l, a] = await Promise.all([
+    sb.from('invitations').select('*').order('created_at', { ascending: false }),
+    sb.from('events').select('*').order('id', { ascending: false }),
+    sb.from('team_leaders').select('username,full_name').order('full_name'),
+    sb.from('attendance').select('*').order('check_in', { ascending: false })
+  ]);
+  const bad = i.error || e.error || l.error || a.error;
+  if (bad) { toast('Could not load data: ' + bad.message, 'err'); return; }
+  allRows = me.admin ? i.data : i.data.filter(r => r.leader === me.user);
+  events = e.data;
+  leaders = l.data;
+  const codes = new Set(allRows.map(r => r.code));
+  att = a.data.filter(x => codes.has(x.code));
+  fillSelects();
   renderHome();
+  renderTeam();
   renderTrack();
 }
-setInterval(() => { if (isLoggedIn()) loadAll(); }, 20000);
+setInterval(() => { if (isLoggedIn() && !document.hidden && document.activeElement?.tagName !== 'SELECT') loadAll(); }, 20000);
+
+// Today's event if there is one, else the newest
+function currentEvent() {
+  const today = new Date().toLocaleDateString('en-CA');
+  return events.find(x => x.event_date === today) || events[0];
+}
+function options(el, first, list, keep) {
+  el.innerHTML = (first === null ? '' : `<option value="">${esc(first)}</option>`) +
+    list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  el.value = keep;
+  if (el.selectedIndex < 0) el.selectedIndex = 0;
+}
+function fillSelects() {
+  const evs = events.map(x => [x.id, x.name + (x.event_date ? ' · ' + x.event_date : '')]);
+  const cur = String(currentEvent()?.id ?? '');
+  options($('scanEvent'), events.length ? null : 'No events yet', evs, picked ? $('scanEvent').value : cur);
+  options($('trackEvent'), 'All events', evs, picked ? $('trackEvent').value : cur);
+  if (events.length) picked = true;
+  options($('trackLeader'), 'All team leaders', leaders.map(x => [x.username, x.full_name]), $('trackLeader').value);
+  options($('addLeader'), 'No team yet', leaders.map(x => [x.username, x.full_name]), $('addLeader').value);
+}
+const leaderName = u => leaders.find(l => l.username === u.leader)?.full_name || '—';
+const stateOf = a => a.check_out ? 'out' : a.check_in ? 'in' : 'wait';
+const pill = st => st === 'out' ? `<span class="pill out">${icon('logout')} Checked out</span>`
+  : st === 'in' ? `<span class="pill ok">${icon('check')} Checked in</span>`
+  : `<span class="pill wait">${icon('clock')} Waiting</span>`;
+const recordOf = (code, eventId) => att.find(x => x.code === code && String(x.event_id) === String(eventId)) || {};
+const countBy = list => list.reduce((n, a) => (n[stateOf(a)]++, n), { wait: 0, in: 0, out: 0 });
 
 // ---------- Home ----------
 function greeting() {
@@ -852,30 +1009,206 @@ function greeting() {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 function renderHome() {
-  $('greet').textContent = `${greeting()}, Admin 👋`;
+  $('greet').textContent = `${greeting()}, ${me.name} 👋`;
   $('today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const total = allRows.length, checked = allRows.filter(r => r.scanned_at).length;
-  const sends = allRows.reduce((a, r) => a + (r.send_count || 0), 0);
+  const ev = currentEvent();
+  const total = allRows.length;
+  const checked = ev ? allRows.filter(r => recordOf(r.code, ev.id).check_in).length : 0;
   $('kTotal').textContent = total;
   $('kIn').textContent = checked;
   $('kWait').textContent = total - checked;
-  $('kSent').textContent = sends;
+  $('kSent').textContent = allRows.reduce((a, r) => a + (r.send_count || 0), 0);
   const pct = total ? Math.round(checked / total * 100) : 0;
   $('ringPct').textContent = pct + '%';
   $('ringFill').style.strokeDashoffset = 326.73 * (1 - pct / 100);
-  $('ringSub').textContent = total ? `${checked} of ${total} ushers checked in` : 'No ushers yet';
+  $('ringSub').textContent = !ev ? 'No event yet' : `${checked} of ${total} ushers checked in · ${ev.name}`;
 
-  const events = [];
-  allRows.forEach(r => {
-    if (r.scanned_at) events.push({ k: 'in', name: r.usher_name, t: r.scanned_at });
-    if (r.sent_at) events.push({ k: 'sent', name: r.usher_name, via: r.sent_via, t: r.sent_at });
+  const names = new Map(allRows.map(r => [r.code, r.usher_name]));
+  const feed = [];
+  att.forEach(a => {
+    feed.push({ k: 'in', name: names.get(a.code), t: a.check_in, text: 'Checked in by ' + a.in_by });
+    if (a.check_out) feed.push({ k: 'out', name: names.get(a.code), t: a.check_out, text: 'Checked out by ' + a.out_by });
   });
-  events.sort((a, b) => new Date(b.t) - new Date(a.t));
-  $('activity').innerHTML = events.slice(0, 7).map(e => e.k === 'in'
-    ? `<li><span class="dot ok">${icon('check')}</span><div><b>${esc(e.name)}</b><small>Checked in</small></div><time>${ago(e.t)}</time></li>`
-    : `<li><span class="dot ${e.via === 'WhatsApp' ? 'wa' : 'mail'}">${icon(e.via === 'WhatsApp' ? 'whatsapp' : 'mail')}</span><div><b>${esc(e.name)}</b><small>Pass sent by ${esc(e.via)}</small></div><time>${ago(e.t)}</time></li>`
-  ).join('') || `<li class="empty">${icon('ticket', 'lg')}<span>No activity yet. Add your first usher to get started 🎟️</span></li>`;
+  allRows.forEach(r => { if (r.sent_at) feed.push({ k: r.sent_via, name: r.usher_name, t: r.sent_at, text: 'Pass sent by ' + r.sent_via }); });
+  feed.sort((a, b) => new Date(b.t) - new Date(a.t));
+  $('activity').innerHTML = feed.slice(0, 6).map(f => {
+    const [cls, ic] = f.k === 'WhatsApp' ? ['wa', 'whatsapp'] : f.k === 'Email' ? ['mail', 'mail'] : f.k === 'out' ? ['mail', 'logout'] : ['ok', 'check'];
+    return `<li><span class="dot ${cls}">${icon(ic)}</span><div><b>${esc(f.name)}</b><small>${esc(f.text)}</small></div><time>${ago(f.t)}</time></li>`;
+  }).join('') || `<li class="empty">${icon('ticket', 'lg')}<span>No activity yet. Add your first usher to get started 🎟️</span></li>`;
 }
+
+// ---------- Team management ----------
+function renderTeam() {
+  const ev = $('scanEvent').value;
+  const n = countBy(allRows.map(r => recordOf(r.code, ev)));
+  $('mTotal').textContent = allRows.length;
+  $('mIn').textContent = n.in;
+  $('mOut').textContent = n.out;
+  $('mWait').textContent = n.wait;
+  $('evList').innerHTML = events.map(x => `<span>${esc(x.name)} · ${esc(x.event_date || '—')} · ${esc(x.location || '—')}</span>`).join('');
+
+  const groups = me.admin
+    ? leaders.map(l => ({ title: l.full_name, sub: '@' + l.username, list: allRows.filter(r => r.leader === l.username) }))
+    : [{ title: 'My Team', sub: me.name, list: allRows }];
+  if (me.admin) {
+    const loose = allRows.filter(r => !leaders.some(l => l.username === r.leader));
+    if (loose.length) groups.push({ title: 'No team yet', sub: 'Move each usher to a team leader', list: loose });
+  }
+  const move = r => !me.admin ? '' : `<select class="sel mini" data-move="${esc(r.code)}" aria-label="Team leader">
+    <option value="">No team</option>${leaders.map(l => `<option value="${esc(l.username)}" ${l.username === r.leader ? 'selected' : ''}>${esc(l.full_name)}</option>`).join('')}</select>`;
+  $('teams').innerHTML = groups.map(g => `<section class="card">
+    <div class="team-head"><h3>${esc(g.title)}</h3><small>${esc(g.sub)} · ${g.list.length} ${g.list.length === 1 ? 'member' : 'members'}</small></div>
+    <div class="table-wrap"><table class="utable">
+      <thead><tr><th>Usher</th><th>WhatsApp</th><th>Status</th><th>Check In</th><th>Check Out</th><th>Actions</th></tr></thead>
+      <tbody>${g.list.map(r => { const a = recordOf(r.code, ev); return `<tr>
+        <td><b>${esc(r.usher_name)}</b></td><td>${prettyPhone(r.usher_phone)}</td><td>${pill(stateOf(a))}</td>
+        <td>${fmt(a.check_in)}</td><td>${fmt(a.check_out)}</td>
+        <td><div class="re"><button class="chip ghostc" data-qr="${esc(r.code)}">${icon('qr')} Show QR</button>
+        <button class="chip wa" data-resend="${esc(r.code)}" data-via="WhatsApp">${icon('whatsapp')} Send</button>${move(r)}</div></td></tr>`; }).join('')
+        || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">No ushers in this team yet.</td></tr>'}</tbody>
+    </table></div></section>`).join('')
+    || '<div class="empty-send">Create a team leader to start building teams.</div>';
+}
+function rowAction(e) {
+  const q = e.target.closest('[data-qr]'), s = e.target.closest('[data-resend]');
+  if (q) {
+    const u = allRows.find(r => r.code === q.dataset.qr);
+    $('qrName').textContent = u.usher_name;
+    $('qrImg').src = qrDataUrl(scanLinkFor(u.code));
+    $('qrCode').textContent = u.code;
+    $('qrModal').classList.remove('hidden');
+  }
+  if (s) {
+    const row = allRows.find(r => r.code === s.dataset.resend);
+    if (row) s.dataset.via === 'Email' ? sendEmail(row) : sendWhatsApp(row);
+  }
+}
+$('teams').onclick = rowAction;
+$('teams').onchange = async e => {
+  const code = e.target.dataset.move;
+  if (!code) return;
+  const { error } = await sb.from('invitations').update({ leader: e.target.value || null }).eq('code', code);
+  e.target.blur();
+  toast(error ? 'Could not move the usher: ' + error.message : 'Team updated', error ? 'err' : 'ok');
+  loadAll();
+};
+
+$('evForm').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target;
+  const { error } = await sb.from('events').insert({
+    name: $('evName').value.trim(), event_date: $('evDate').value,
+    location: $('evLoc').value.trim(), notes: $('evNotes').value.trim()
+  });
+  if (error) return toast(error.code === '23505' ? 'An event with this name already exists' : error.message, 'err');
+  form.reset();
+  picked = false;
+  toast('Event added', 'ok');
+  loadAll();
+};
+$('ldForm').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, user = $('ldUser').value.trim();
+  if (user === CFG.ADMIN_USERNAME) return toast('This username is taken', 'err');
+  const { error } = await sb.from('team_leaders').insert({ username: user, full_name: $('ldName').value.trim(), password_hash: await sha256($('ldPass').value) });
+  if (error) return toast(error.code === '23505' ? 'This username is taken' : error.message, 'err');
+  form.reset();
+  toast('Team leader created', 'ok');
+  loadAll();
+};
+
+// ---------- Scanner: first scan checks in, second scan checks out ----------
+function scanResult(kind, title, text = '') {
+  $('scanRes').className = 'res ' + kind;
+  $('scanRes').innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
+  if (kind === 'in' || kind === 'out') navigator.vibrate?.([120, 60, 120]);
+}
+async function record(text) {
+  const code = String(text).toUpperCase().match(/DRG-[A-Z0-9]{4}-[A-Z0-9]{4}/)?.[0];
+  if (!code) return scanResult('err', 'Not an usher QR', 'Ask the usher to show their Dragobis pass.');
+  const ev = events.find(x => String(x.id) === $('scanEvent').value);
+  if (!ev) return scanResult('warn', 'No event', 'Ask the admin to add an event first.');
+
+  // Read fresh from the database so two leaders' phones stay in step
+  const inv = await sb.from('invitations').select('*').eq('code', code).maybeSingle();
+  if (inv.error) return scanResult('err', 'Connection problem', inv.error.message);
+  const u = inv.data;
+  if (!u) return scanResult('err', 'Unknown code', code);
+  if (!me.admin && u.leader !== me.user) return scanResult('err', 'Not in your team', u.usher_name);
+  const found = await sb.from('attendance').select('*').eq('event_id', ev.id).eq('code', code).maybeSingle();
+  if (found.error) return scanResult('err', 'Connection problem', found.error.message);
+  const a = found.data, now = new Date().toISOString();
+
+  if (!a) {
+    const { error } = await sb.from('attendance').insert({ event_id: ev.id, code, leader_name: leaderName(u), in_by: me.name });
+    if (error) return scanResult('err', 'Check-in failed', error.message);
+    await sb.from('invitations').update({ scanned_at: now }).eq('code', code).is('scanned_at', null);
+    scanResult('in', '✔ Checked IN', `${u.usher_name} · ${fmt(now)}`);
+  } else if (a.check_out) {
+    scanResult('warn', 'Already checked out', `${u.usher_name} · ${fmt(a.check_out)}`);
+  } else if (Date.now() - new Date(a.check_in) < 60000) {
+    scanResult('warn', 'Just checked in', `${u.usher_name}: wait 1 minute to check out.`);
+  } else {
+    const { data, error } = await sb.from('attendance').update({ check_out: now, out_by: me.name })
+      .eq('event_id', ev.id).eq('code', code).is('check_out', null).select();
+    if (error || !data?.length) return scanResult('err', 'Check-out failed', error?.message || 'Please scan again.');
+    scanResult('out', '✔ Checked OUT', `${u.usher_name} · ${fmt(now)}`);
+  }
+  loadAll();
+}
+
+let stream = null, lastData = '', lastSeen = 0, scanning = false, starting = false;
+const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+function stopCamera() {
+  starting = false;
+  stream?.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('cam').classList.remove('live');
+  $('scanBtn').textContent = 'Start Camera';
+}
+$('scanBtn').onclick = async () => {
+  if (stream) return stopCamera();
+  if (starting) return;
+  starting = true;
+  let s;
+  try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }); }
+  catch (e) { starting = false; return scanResult('err', 'Camera not available', 'Allow camera access, or type the code.'); }
+  // The user may have left the tab while the permission prompt was open
+  if (!starting) return s.getTracks().forEach(t => t.stop());
+  starting = false;
+  stream = s;
+  lastData = '';
+  $('video').srcObject = s;
+  $('cam').classList.add('live');
+  $('scanBtn').textContent = 'Stop Camera';
+  await $('video').play().catch(() => {});
+  requestAnimationFrame(tick);
+};
+function tick() {
+  if (!stream) return;
+  const video = $('video');
+  if (!scanning && video.videoWidth) {
+    canvas.width = 640;
+    canvas.height = Math.round(640 * video.videoHeight / video.videoWidth);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const hit = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+    if (hit?.data) {
+      lastSeen = Date.now();
+      if (hit.data !== lastData) {
+        lastData = hit.data;
+        scanning = true;
+        record(hit.data).finally(() => setTimeout(() => { scanning = false; }, 1500));
+      }
+    } else if (Date.now() - lastSeen > 3000) lastData = '';
+  }
+  requestAnimationFrame(tick);
+}
+$('manualForm').onsubmit = async e => {
+  e.preventDefault();
+  await record($('manual').value);
+  $('manual').value = '';
+};
+$('scanEvent').onchange = () => { lastData = ''; scanResult('', 'Ready to scan'); renderTeam(); };
 
 // ---------- Usher table (validation on the spot) ----------
 function rowHTML(d) {
@@ -1034,14 +1367,25 @@ async function generate() {
   setBusy(btn, true, 'Generating');
   try {
     // Ushers who already have a QR keep it (one QR per usher)
+    const team = me.admin ? $('addLeader').value || null : me.user;
     const { data: existing, error: e1 } = await sb.from('invitations').select('*').in('usher_phone', list.map(x => x.phone));
     if (e1) throw e1;
     const byPhone = new Map((existing || []).map(r => [r.usher_phone, r]));
+    if (!me.admin) {
+      const taken = (existing || []).filter(r => r.leader && r.leader !== me.user);
+      if (taken.length) throw new Error('Already in another team: ' + taken.map(r => r.usher_name).join(', '));
+    }
+    const moving = (existing || []).filter(r => team && r.leader !== team);
+    if (moving.length) {
+      const { error } = await sb.from('invitations').update({ leader: team }).in('code', moving.map(r => r.code));
+      if (error) throw error;
+      moving.forEach(r => { r.leader = team; });
+    }
     const fresh = list.filter(x => !byPhone.has(x.phone));
     let created = [];
     if (fresh.length) {
       const { data, error } = await sb.from('invitations')
-        .insert(fresh.map(x => ({ code: newCode(), usher_name: x.name, usher_phone: x.phone, usher_email: x.email })))
+        .insert(fresh.map(x => ({ code: newCode(), usher_name: x.name, usher_phone: x.phone, usher_email: x.email, leader: team })))
         .select();
       if (error) throw new Error(error.code === '23505' ? 'A number or email is already registered. Refresh and try again.' : error.message);
       created = data || [];
@@ -1118,7 +1462,7 @@ async function recordSend(row, via) {
 async function markSent(row, via) {
   try { await recordSend(row, via); toast(`Sent on ${via}`, 'ok'); }
   catch (err) { toast('Sent, but the status did not save', 'warn'); }
-  if (!$('page-track').classList.contains('hidden')) renderTrack();
+  renderTrack();
   renderCards();
 }
 
@@ -1237,46 +1581,59 @@ $('queueBar').onclick = e => {
 };
 
 // ---------- Tracking ----------
-let filter = 'all';
+let filter = 'all', view = [];
 function renderTrack() {
-  const total = allRows.length, scanned = allRows.filter(r => r.scanned_at).length;
-  $('sTotal').textContent = total;
-  $('sScanned').textContent = scanned;
-  $('sPending').textContent = total - scanned;
-  const q = $('search').value.trim().toLowerCase();
-  const rows = allRows.filter(r =>
-    (filter === 'all' || (filter === 'in' ? r.scanned_at : !r.scanned_at)) &&
-    (!q || [r.usher_name, r.usher_phone, r.usher_email, r.code].some(v => (v || '').toLowerCase().includes(q))));
-  $('trows').innerHTML = rows.map(r => `<tr>
-      <td><b>${esc(r.usher_name)}</b></td>
-      <td>${prettyPhone(r.usher_phone)}</td>
-      <td>${esc(r.usher_email || '—')}</td>
-      <td class="ccode">${esc(r.code)}</td>
-      <td class="sentcell">${r.sent_via ? esc(r.sent_via) + (r.send_count > 1 ? ` · ${r.send_count}×` : '') + `<small>${fmt(r.sent_at)}</small>` : '<span class="muted">Not sent</span>'}</td>
-      <td>${r.scanned_at ? `<span class="pill ok">${icon('check')} Checked in</span>` : `<span class="pill wait">${icon('clock')} Waiting</span>`}</td>
-      <td>${fmt(r.scanned_at)}</td>
+  const id = $('trackEvent').value, lead = $('trackLeader').value, q = $('search').value.trim().toLowerCase();
+  const ev = events.find(x => String(x.id) === id);
+  let rows = allRows.flatMap(u => {
+    const mine = att.filter(a => a.code === u.code && (!id || String(a.event_id) === id));
+    // No record: waiting (or an old check-in saved before events existed)
+    const list = mine.length ? mine : [!id && u.scanned_at ? { check_in: u.scanned_at } : {}];
+    return list.map(a => ({ u, a, st: stateOf(a),
+      ev: ev?.name || events.find(x => x.id === a.event_id)?.name || '—',
+      ln: a.leader_name || leaderName(u) }));
+  });
+  if (lead) rows = rows.filter(r => r.u.leader === lead);
+  const n = countBy(rows.map(r => r.a));
+  $('sTotal').textContent = rows.length;
+  $('sIn').textContent = n.in;
+  $('sOut').textContent = n.out;
+  $('sWait').textContent = n.wait;
+  $('evInfo').textContent = ev ? [ev.name, ev.event_date, ev.location, ev.notes].filter(Boolean).join(' · ') : '';
+  view = rows.filter(r => (filter === 'all' || r.st === filter) &&
+    (!q || [r.u.usher_name, r.u.usher_phone, r.u.usher_email, r.u.code, r.ln, r.ev].some(v => (v || '').toLowerCase().includes(q))));
+  $('trows').innerHTML = view.map(r => `<tr>
+      <td>${esc(r.ev)}</td><td><b>${esc(r.u.usher_name)}</b></td><td>${esc(r.ln)}</td>
+      <td>${prettyPhone(r.u.usher_phone)}</td><td class="ccode">${esc(r.u.code)}</td><td>${pill(r.st)}</td>
+      <td>${fmt(r.a.check_in)}</td><td>${esc(r.a.in_by || '—')}</td>
+      <td>${fmt(r.a.check_out)}</td><td>${esc(r.a.out_by || '—')}</td>
       <td><div class="re">
-        <button class="chip wa" data-resend="${esc(r.code)}" data-via="WhatsApp">${icon('whatsapp')} WhatsApp</button>
-        <button class="chip mail" data-resend="${esc(r.code)}" data-via="Email">${icon('mail')} Email</button>
-      </div></td>
-    </tr>`).join('') || `<tr><td colspan="8" class="muted" style="text-align:center;padding:30px">No ushers match this view.</td></tr>`;
+        <button class="chip ghostc" data-qr="${esc(r.u.code)}">${icon('qr')} Show QR</button>
+        <button class="chip wa" data-resend="${esc(r.u.code)}" data-via="WhatsApp">${icon('whatsapp')} WhatsApp</button>
+        <button class="chip mail" data-resend="${esc(r.u.code)}" data-via="Email">${icon('mail')} Email</button>
+      </div></td></tr>`).join('') || '<tr><td colspan="11" class="muted" style="text-align:center;padding:30px">No ushers match this view.</td></tr>';
 }
 document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
   filter = b.dataset.f;
   document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
   renderTrack();
 });
-$('trows').onclick = e => {
-  const b = e.target.closest('[data-resend]');
-  if (!b) return;
-  const row = allRows.find(r => r.code === b.dataset.resend);
-  if (!row) return;
-  if (b.dataset.via === 'Email') sendEmail(row);
-  else sendWhatsApp(row);
-};
-$('remindBtn').onclick = () => sendToAll(allRows.filter(r => !r.scanned_at), channel);
+$('trows').onclick = rowAction;
+$('trackEvent').onchange = $('trackLeader').onchange = e => { e.target.blur(); renderTrack(); };
 $('search').oninput = renderTrack;
 $('refreshBtn').onclick = loadAll;
+$('exportBtn').onclick = () => {
+  if (!view.length) return toast('Nothing to export', 'warn');
+  const full = iso => iso ? new Date(iso).toLocaleString('en-GB') : '';
+  const label = { wait: 'Waiting', in: 'Checked in', out: 'Checked out' };
+  const sheet = XLSX.utils.json_to_sheet(view.map(r => ({
+    Event: r.ev, Usher: r.u.usher_name, 'Team Leader': r.ln, WhatsApp: r.u.usher_phone, Code: r.u.code, Status: label[r.st],
+    'Check In': full(r.a.check_in), 'Checked In By': r.a.in_by || '', 'Check Out': full(r.a.check_out), 'Checked Out By': r.a.out_by || ''
+  })));
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, 'Attendance');
+  XLSX.writeFile(book, 'dragobis-attendance.xlsx');
+};
 
 // ---------- Change password ----------
 const pwRules = v => ({ len: v.length >= 8, letter: /[A-Za-z]/.test(v), num: /\d/.test(v) });
@@ -1328,13 +1685,15 @@ $('pwForm').onsubmit = async e => {
   const btn = $('pwSave');
   setBusy(btn, true, 'Saving');
   try {
-    if (!(await checkPassword($('pwCur').value))) {
+    const cur = $('pwCur').value;
+    if (!(me.admin ? await checkPassword(cur) : await signIn(me.user, cur))) {
       fieldState($('pwCur'), 'Your current password is incorrect');
       return;
     }
     const hash = await sha256($('pwNew').value);
-    const { error } = await sb.from('admin_settings')
-      .upsert({ id: 1, password_hash: hash, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+    const { error } = me.admin
+      ? await sb.from('admin_settings').upsert({ id: 1, password_hash: hash, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+      : await sb.from('team_leaders').update({ password_hash: hash }).eq('username', me.user);
     if (error) throw error;
     ['pwCur', 'pwNew', 'pwConf'].forEach(id => { $(id).value = ''; $(id).type = 'password'; clearField($(id)); });
     document.querySelectorAll('[data-eye]').forEach(b => { b.innerHTML = icon('eye'); b.setAttribute('aria-label', 'Show password'); });

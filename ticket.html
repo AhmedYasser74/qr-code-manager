@@ -55,7 +55,7 @@ h1{margin:0;font-size:1.6rem;font-weight:900;line-height:1.2}
     <h1 id="name">Loading...</h1>
     <div class="qr hidden" id="qrWrap"><img id="qr" alt="Your QR code"></div>
     <div class="code hidden" id="code"></div>
-    <p class="instr hidden" id="instr">Show this QR code to the scanner at check-in.</p>
+    <p class="instr hidden" id="instr">Show this QR code to your team leader at check-in and check-out.</p>
     <div class="status hidden" id="status"></div>
   </section>
   <div class="notice" id="notice"></div>
@@ -72,9 +72,7 @@ const clock = iso => new Date(iso).toLocaleString('en-GB', {day:'2-digit', month
 
 const params = new URLSearchParams(location.search);
 const code = (params.get('c') || '').trim().toUpperCase();
-// scan=1 is only in the QR code. Opening it with a phone camera is the check-in.
-// The link in the usher's message has no scan flag, so opening it only shows the pass.
-const isScan = false; // check-in/out is recorded only by a signed-in team leader or admin
+// Check-in and check-out are recorded only when a team leader or admin scans in the app.
 
 function showNotice(text) {
   $('name').textContent = 'Access Pass';
@@ -85,30 +83,15 @@ function showNotice(text) {
 async function load() {
   if (!code) return showNotice('No Code Found. Please Use The Link You Received.');
 
-  let { data, error } = await sb.from('invitations')
-    .select('usher_name, code, scanned_at')
+  const { data, error } = await sb.from('invitations')
+    .select('usher_name, code')
     .eq('code', code)
     .maybeSingle();
   if (error) return showNotice('Connection Problem. Please Refresh The Page.');
   if (!data) return showNotice('Invitation Not Found. Please Check Your Link Or Contact The Admin.');
-
-  // Scanning the QR checks the usher in, once
-  let justChecked = false;
-  if (isScan && !data.scanned_at) {
-    const up = await sb.from('invitations')
-      .update({ scanned_at: new Date().toISOString() })
-      .eq('code', code)
-      .is('scanned_at', null)
-      .select('usher_name, code, scanned_at')
-      .maybeSingle();
-    if (up.error) return showNotice('Check-In Failed: ' + up.error.message);
-    if (up.data) { data = up.data; justChecked = true; }
-    else {
-      // Another scan got there first, so read the saved time
-      const again = await sb.from('invitations').select('usher_name, code, scanned_at').eq('code', code).maybeSingle();
-      if (again.data) data = again.data;
-    }
-  }
+  // Latest attendance record for this usher
+  const last = (await sb.from('attendance').select('check_in, check_out').eq('code', code)
+    .order('check_in', { ascending: false }).limit(1).maybeSingle()).data;
 
   $('name').textContent = data.usher_name;
   const qr = qrcode(0, 'M');
@@ -121,12 +104,12 @@ async function load() {
   $('instr').classList.remove('hidden');
 
   const s = $('status');
-  if (justChecked) {
+  if (last?.check_out) {
     s.className = 'status ok';
-    s.innerHTML = `&#10004; Checked In<small>Confirmed at ${clock(data.scanned_at)}</small>`;
-  } else if (data.scanned_at) {
+    s.innerHTML = `&#10004; Checked Out<small>${clock(last.check_out)}</small>`;
+  } else if (last) {
     s.className = 'status ok';
-    s.innerHTML = `&#10004; ${isScan ? 'Already Checked In' : 'Checked In'}<small>First scan at ${clock(data.scanned_at)}</small>`;
+    s.innerHTML = `&#10004; Checked In<small>${clock(last.check_in)}</small>`;
   } else {
     s.className = 'status wait';
     s.textContent = 'Ready For Check-In';
