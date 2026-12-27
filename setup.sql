@@ -11,3 +11,8 @@ alter table events disable row level security;
 alter table team_leaders disable row level security;
 alter table attendance disable row level security;
 grant select, insert, update on events, team_leaders, attendance to anon;
+
+-- Event details
+alter table events add column if not exists event_date date;
+alter table events add column if not exists location text;
+alter table events add column if not exists notes text;

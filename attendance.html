@@ -8,19 +8,21 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px;bord
 .scroll{overflow:auto}.hidden{display:none}video,#qrImg{width:100%;max-width:320px;display:block;border-radius:12px}
 #msg{position:sticky;top:0;font-weight:800;padding:8px}
 </style></head><body>
-<h2>Team Attendance</h2><div id="msg"></div>
+<h2>Team Attendance</h2><a href="index.html">← Main app</a><div id="msg"></div>
 <form class="card" id="login"><input id="u" placeholder="Username" required> <input id="p" type="password" placeholder="Password" required> <button>Sign in</button></form>
 <main id="app" class="hidden">
  <div class="card"><b id="who"></b> <button id="out">Log out</button><br>Event: <select id="ev"></select></div>
  <div class="card" id="admin">
-  <form id="evForm"><input id="evName" placeholder="New event name" required> <button>Add event</button></form>
+  <h3>Add event</h3><form id="evForm"><input id="evName" placeholder="Event name" required> <input id="evDate" type="date" required> <input id="evLoc" placeholder="Location" required> <input id="evNotes" placeholder="Details / notes"> <button>Add event</button></form>
+  <h3>Add team leader</h3>
   <form id="ldForm"><input id="ldName" placeholder="Team leader name" required> <input id="ldUser" placeholder="Username" required> <input id="ldPass" type="password" placeholder="Password (8+)" minlength="8" required> <button>Create leader</button></form>
+  <ul id="ldList"></ul>
  </div>
  <form class="card" id="usForm"><input id="usName" placeholder="Usher name" required> <input id="usPhone" placeholder="01xxxxxxxxx" required> <input id="usMail" type="email" placeholder="Email" required> <select id="usLeader"></select> <button>Add to team</button></form>
  <div class="card"><button id="scanBtn">Scan QR (check in / out)</button><video id="video" class="hidden" playsinline muted></video></div>
  <div class="card hidden" id="qrBox"><b id="qrName"></b><img id="qrImg" alt="Usher QR"><button id="qrClose">Close</button></div>
- <div class="card"><input id="search" placeholder="Search usher or leader"> <select id="st"><option value="">All</option><option>Waiting</option><option>Inside</option><option>Left</option></select> <button id="csv">Export CSV</button>
-  <div class="scroll"><table><thead><tr><th>Usher</th><th>Team leader</th><th>Status</th><th>Check in</th><th>Scanned by</th><th>Check out</th><th>Scanned by</th><th>QR</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+ <div class="card"><h3>Tracking</h3><div id="info"></div><select id="lf"></select> <input id="search" placeholder="Search usher or leader"> <select id="st"><option value="">All</option><option>Waiting</option><option>Inside</option><option>Left</option></select> <button id="csv">Export CSV</button>
+  <div class="scroll"><table><thead><tr><th>Event</th><th>Usher</th><th>Team leader</th><th>Status</th><th>Check in</th><th>Scanned by</th><th>Check out</th><th>Scanned by</th><th>QR</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 </main>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -32,7 +34,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=t=>t?new Date(t).toLocaleString('en-GB'):'—';
 const say=(t,ok)=>{$('msg').textContent=t;$('msg').style.color=ok?'#15803D':'#B91C1C'};
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-let me=JSON.parse(sessionStorage.getItem('dg-team')||'null'), ushers=[], att=[], leaders=[], view=[];
+let me=JSON.parse(sessionStorage.getItem('dg-team')||'null'), ushers=[], att=[], leaders=[], view=[], events=[], picked=false;
 const must=r=>{if(r.error){say(r.error.message);throw r.error}return r.data};
 
 $('login').onsubmit=async e=>{e.preventDefault();const u=$('u').value.trim(),p=$('p').value,h=await sha(p);
@@ -40,28 +42,37 @@ $('login').onsubmit=async e=>{e.preventDefault();const u=$('u').value.trim(),p=$
   if(a?.password_hash?h===a.password_hash:p===CFG.ADMIN_PASSWORD)me={user:u,name:'Admin',admin:true}}
  else{const l=must(await sb.from('team_leaders').select('*').eq('username',u).eq('password_hash',h).maybeSingle());if(l)me={user:u,name:l.full_name}}
  if(!me)return say('Wrong username or password');
- sessionStorage.setItem('dg-team',JSON.stringify(me));$('p').value='';say('');start()};
-$('out').onclick=()=>{sessionStorage.removeItem('dg-team');location.reload()};
+ sessionStorage.setItem('dg-team',JSON.stringify(me));if(me.admin)sessionStorage.setItem('dragobis-admin','1');$('p').value='';say('');start()};
+$('out').onclick=()=>{sessionStorage.removeItem('dg-team');sessionStorage.removeItem('dragobis-admin');location.reload()};
 
 async function start(){$('login').classList.add('hidden');$('app').classList.remove('hidden');
  $('who').textContent=me.name;$('admin').classList.toggle('hidden',!me.admin);$('usLeader').classList.toggle('hidden',!me.admin);await load()}
 async function load(){
- const ev=must(await sb.from('events').select('*').order('id',{ascending:false})), cur=$('ev').value;
- $('ev').innerHTML=ev.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');if(cur)$('ev').value=cur;
+ events=must(await sb.from('events').select('*').order('id',{ascending:false}));
+ const cur=picked?$('ev').value:String(events[0]?.id??'');picked=true;
+ $('ev').innerHTML='<option value="">All events</option>'+events.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');$('ev').value=cur;
  leaders=must(await sb.from('team_leaders').select('username,full_name'));
  const pick=$('usLeader').value;
  $('usLeader').innerHTML=leaders.map(l=>`<option value="${esc(l.username)}">${esc(l.full_name)}</option>`).join('');if(pick)$('usLeader').value=pick;
  let q=sb.from('invitations').select('*').order('usher_name');if(!me.admin)q=q.eq('leader',me.user);ushers=must(await q);
- att=$('ev').value?must(await sb.from('attendance').select('*').eq('event_id',$('ev').value)):[];
+ let aq=sb.from('attendance').select('*').order('check_in',{ascending:false});if($('ev').value)aq=aq.eq('event_id',$('ev').value);att=must(await aq);
+ $('ldList').innerHTML=leaders.map(l=>`<li>${esc(l.full_name)} (${esc(l.username)})</li>`).join('');
+ const lf=$('lf').value;$('lf').innerHTML='<option value="">All team leaders</option>'+leaders.map(l=>`<option>${esc(l.full_name)}</option>`).join('');$('lf').value=lf;$('lf').classList.toggle('hidden',!me.admin);
  render()}
 const leaderName=u=>leaders.find(l=>l.username===u.leader)?.full_name||'—';
 function render(){const s=$('search').value.toLowerCase();
- view=ushers.map(u=>{const a=att.find(x=>x.code===u.code)||{};return{u,a,ln:a.leader_name||leaderName(u),st:!a.check_in?'Waiting':a.check_out?'Left':'Inside'}})
-  .filter(r=>(!$('st').value||r.st===$('st').value)&&(r.u.usher_name+' '+r.ln).toLowerCase().includes(s));
- $('rows').innerHTML=view.map(r=>`<tr><td>${esc(r.u.usher_name)}</td><td>${esc(r.ln)}</td><td>${r.st}</td><td>${fmt(r.a.check_in)}</td><td>${esc(r.a.in_by||'—')}</td><td>${fmt(r.a.check_out)}</td><td>${esc(r.a.out_by||'—')}</td><td><button data-c="${esc(r.u.code)}">Show</button> <button data-w="${esc(r.u.code)}">Send</button></td></tr>`).join('')}
-$('search').oninput=$('st').onchange=render;$('ev').onchange=load;
+ const ev=events.find(e=>String(e.id)===$('ev').value), evName=id=>events.find(e=>e.id===id)?.name||'—';
+ const make=(u,a,en)=>({u,a,en,ln:a.leader_name||leaderName(u),st:!a.check_in?'Waiting':a.check_out?'Left':'Inside'});
+ const all=ev?ushers.map(u=>make(u,att.find(x=>x.code===u.code)||{},ev.name))
+  :att.flatMap(a=>{const u=ushers.find(x=>x.code===a.code);return u?[make(u,a,evName(a.event_id))]:[]});
+ const team=all.filter(r=>!$('lf').value||r.ln===$('lf').value), n=k=>team.filter(r=>r.st===k).length;
+ $('info').innerHTML=(ev?`<b>${esc(ev.name)}</b><br>Date: ${esc(ev.event_date||'—')} · Location: ${esc(ev.location||'—')}<br>${esc(ev.notes||'')}`:'<b>All events</b>')
+  +`<p>Records: <b>${team.length}</b> · Waiting: <b>${n('Waiting')}</b> · Inside: <b>${n('Inside')}</b> · Left: <b>${n('Left')}</b></p>`;
+ view=team.filter(r=>(!$('st').value||r.st===$('st').value)&&(r.u.usher_name+' '+r.ln).toLowerCase().includes(s));
+ $('rows').innerHTML=view.map(r=>`<tr><td>${esc(r.en)}</td><td>${esc(r.u.usher_name)}</td><td>${esc(r.ln)}</td><td>${r.st}</td><td>${fmt(r.a.check_in)}</td><td>${esc(r.a.in_by||'—')}</td><td>${fmt(r.a.check_out)}</td><td>${esc(r.a.out_by||'—')}</td><td><button data-c="${esc(r.u.code)}">Show</button> <button data-w="${esc(r.u.code)}">Send</button></td></tr>`).join('')}
+$('search').oninput=$('st').onchange=$('lf').onchange=render;$('ev').onchange=load;
 
-$('evForm').onsubmit=async e=>{e.preventDefault();must(await sb.from('events').insert({name:$('evName').value.trim()}));e.target.reset();say('Event added',1);$('ev').value='';load()};
+$('evForm').onsubmit=async e=>{e.preventDefault();must(await sb.from('events').insert({name:$('evName').value.trim(),event_date:$('evDate').value,location:$('evLoc').value.trim(),notes:$('evNotes').value.trim()}));e.target.reset();say('Event added',1);picked=false;load()};
 $('ldForm').onsubmit=async e=>{e.preventDefault();const user=$('ldUser').value.trim();if(user===CFG.ADMIN_USERNAME)return say('Username is taken');
  must(await sb.from('team_leaders').insert({username:user,full_name:$('ldName').value.trim(),password_hash:await sha($('ldPass').value)}));e.target.reset();say('Leader created',1);load()};
 $('usForm').onsubmit=async e=>{e.preventDefault();
@@ -102,7 +113,8 @@ async function tick(){if(!stream)return;
    try{m?await record(m[0]):say('Not an usher QR')}finally{setTimeout(()=>busy=false,1500)}}}
  requestAnimationFrame(tick)}
 $('csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
- const t=[['Usher','Team leader','Status','Check in','In by','Check out','Out by'],...view.map(r=>[r.u.usher_name,r.ln,r.st,fmt(r.a.check_in),r.a.in_by,fmt(r.a.check_out),r.a.out_by])].map(r=>r.map(q).join(',')).join('\n');
+ const t=[['Event','Usher','Team leader','Status','Check in','In by','Check out','Out by'],...view.map(r=>[r.en,r.u.usher_name,r.ln,r.st,fmt(r.a.check_in),r.a.in_by,fmt(r.a.check_out),r.a.out_by])].map(r=>r.map(q).join(',')).join('\n');
  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));l.download='attendance.csv';l.click()};
+if(sessionStorage.getItem('dragobis-admin')==='1')me={user:CFG.ADMIN_USERNAME,name:'Admin',admin:true};
 if(me)start();
 </script></body></html>
