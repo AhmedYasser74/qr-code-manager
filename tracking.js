@@ -7,6 +7,8 @@
   const sel = document.createElement('select');
   sel.style.cssText = 'padding:12px;border-radius:14px;font:inherit';
   document.querySelector('#page-track .track-tools').prepend(sel);
+  const team = sel.cloneNode();
+  sel.after(team);
   const table = $('trows').closest('table');
   table.style.minWidth = '1400px';
   table.tHead.innerHTML = '<tr>' + ['Event', 'Usher', 'Team Leader', 'WhatsApp', 'Code', 'Status', 'Check In', 'Scanned By', 'Check Out', 'Scanned By', 'QR / Resend']
@@ -31,12 +33,15 @@
     picked = true;
     sel.innerHTML = '<option value="">All events</option>' + events.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
     sel.value = cur;
+    const t = team.value;
+    team.innerHTML = '<option value="">All teams</option>' + leaders.map(x => `<option>${esc(x.full_name)}</option>`).join('');
+    team.value = t;
     draw();
   }
 
   function draw() {
     const id = sel.value;
-    const rows = allRows.flatMap(u => {
+    let rows = allRows.flatMap(u => {
       const mine = att.filter(a => a.code === u.code && (!id || String(a.event_id) === id));
       // No record for this view: waiting (or an old check-in made before events existed)
       const list = mine.length ? mine : [id ? {} : { check_in: u.scanned_at }];
@@ -44,6 +49,7 @@
         ev: events.find(x => String(x.id) === (id || String(a.event_id)))?.name || '—',
         ln: a.leader_name || leaders.find(x => x.username === u.leader)?.full_name || '—' }));
     });
+    if (team.value) rows = rows.filter(r => r.ln === team.value);
     const inCount = rows.filter(r => r.a.check_in).length;
     $('sTotal').textContent = rows.length;
     $('sScanned').textContent = inCount;
@@ -77,7 +83,7 @@
 
   // Replace the old table renderer; loadAll() calls it on refresh
   renderTrack = () => { draw(); fetchExtra(); };
-  sel.onchange = draw;
+  sel.onchange = team.onchange = draw;
   $('search').oninput = draw;
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
     filter = b.dataset.f;

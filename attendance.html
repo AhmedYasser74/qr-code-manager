@@ -1,14 +1,19 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Team Attendance</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#F7F3EA;color:#14213D;margin:0;padding:14px;max-width:960px;margin:auto}
-.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0}
-input,select,button{font:inherit;padding:11px;border-radius:10px;border:1px solid #E4DCCB;margin:4px 0}
-button{background:#14213D;color:#fff;font-weight:700;cursor:pointer}
-table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
-.scroll{overflow:auto}.hidden{display:none}video,#qrImg{width:100%;max-width:320px;display:block;border-radius:12px}
-#msg{position:sticky;top:0;font-weight:800;padding:8px}
+:root{--navy:#14213D;--navy3:#2E4A8A;--gold:#C9962F;--gold2:#F0CF7A;--line:#E4DCCB}
+*{box-sizing:border-box}body{font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(160deg,#F7F3EA,#F5E9CC);color:var(--navy);margin:0;min-height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;background:linear-gradient(120deg,var(--navy),var(--navy3));color:var(--gold2)}
+header img{width:60px;border-radius:12px;background:#fff}header h2{margin:0;letter-spacing:.2em;flex:1}header a{color:#fff;font-weight:700;text-decoration:none}
+.wrap{max-width:1180px;margin:auto;padding:16px}.card{background:#fff;border-radius:22px;padding:20px;margin:16px 0;box-shadow:0 12px 30px rgba(20,33,61,.09)}
+input,select,button{font:inherit;padding:12px 14px;border-radius:13px;border:1.5px solid var(--line);margin:4px 0;background:#fff;color:var(--navy);max-width:100%}
+button{background:var(--navy);color:#fff;font-weight:700;border:0;cursor:pointer}form button,#scanBtn{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy)}
+#login{max-width:380px;margin:40px auto;display:grid;gap:10px}#login.hidden,.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th{background:#FAF7F0;text-transform:uppercase;font-size:.72rem;letter-spacing:.08em;color:#6B7280}
+td,th{padding:12px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}.scroll{overflow:auto}
+video,#qrImg{width:100%;max-width:320px;display:block;border-radius:14px}#msg{position:sticky;top:0;font-weight:800;padding:6px}
 </style></head><body>
-<h2>Team Attendance</h2><a href="index.html">← Main app</a><div id="msg"></div>
+<header><img src="logo.png" alt="Dragobis"><h2>DRAGOBIS</h2><a href="index.html">← Main app</a></header><div class="wrap">
+<div id="msg"></div>
 <form class="card" id="login"><input id="u" placeholder="Username" required> <input id="p" type="password" placeholder="Password" required> <button>Sign in</button></form>
 <main id="app" class="hidden">
  <div class="card"><b id="who"></b> <button id="out">Log out</button><br>Event: <select id="ev"></select></div>
@@ -23,7 +28,7 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px;bord
  <div class="card hidden" id="qrBox"><b id="qrName"></b><img id="qrImg" alt="Usher QR"><button id="qrClose">Close</button></div>
  <div class="card"><h3>Tracking</h3><div id="info"></div><select id="lf"></select> <input id="search" placeholder="Search usher or leader"> <select id="st"><option value="">All</option><option>Waiting</option><option>Inside</option><option>Left</option></select> <button id="csv">Export CSV</button>
   <div class="scroll"><table><thead><tr><th>Event</th><th>Usher</th><th>Team leader</th><th>Status</th><th>Check in</th><th>Scanned by</th><th>Check out</th><th>Scanned by</th><th>QR</th></tr></thead><tbody id="rows"></tbody></table></div></div>
-</main>
+</main></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
