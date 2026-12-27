@@ -42,9 +42,22 @@ h1{margin:0;font-size:1.6rem;font-weight:900;line-height:1.2}
 .hidden{display:none !important}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+body{font-family:'Bricolage Grotesque',system-ui,sans-serif}
+header{background:#14213D;border-bottom:8px solid transparent;border-image:repeating-linear-gradient(115deg,#F2B632 0 18px,#E4572E 18px 36px,#2E86AB 36px 54px) 8}
+.theme{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:13px;border:1px solid #ffffff40;background:#ffffff1a;color:#fff;cursor:pointer}
+:root[data-theme=dark]{color-scheme:dark;--ink:#EEF1FB;--muted:#A3ADCB;--cream:#0C1222}
+:root[data-theme=dark] .pass{background:#151E35;border-color:#2D3858}
+:root[data-theme=dark] header img{background:#F4EFE4}
+:root[data-theme=dark] .status.wait{background:#43340E;color:#FFD36B}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dragobis-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
 </head>
 <body>
 <header>
+  <button class="theme" id="theme" type="button" aria-label="Switch light or dark mode">&#9680;</button>
   <img src="logo.png" alt="Dragobis">
   <p>USHER ACCESS PASS</p>
 </header>
@@ -116,6 +129,12 @@ async function load() {
   }
   s.classList.remove('hidden');
 }
+
+document.getElementById('theme').onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('dragobis-theme', next); } catch (e) {}
+};
 
 load();
 // Refresh the status while the page is open
